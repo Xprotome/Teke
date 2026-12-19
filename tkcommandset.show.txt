@@ -1,0 +1,46 @@
+tk help / -h / --help
+tk doctor
+tk status
+tk map
+tk report <report.fst> [--full]
+tk pack <out.zip> <path...>
+tk pack-code <out.zip>
+tk test / --all / --run-slow / --extended
+
+
+tk config init
+tk config set paths.operation_profile build/operation_profile_v0.4.json.gz
+tk config set paths.operation_profile teke/catalogue/operation_profile_v0.4.json.gz
+tk config set python.executable python
+tk config show
+tk config get <key>
+tk config unset <key>
+tk config path
+
+
+tk fst build
+tk fst check/json/dump/from-json <file>
+
+tk ir build-txt vendor/Native build/local_chain_20261223/native_tirb --force
+tk ir build-txt build/local_chain_20261223/native_ma_txt build/local_chain_20261223/native_rebuilt_tirb
+tk ir build-mspy vendor/NVsource build/local_chain_20261223/mspy_tirb --force
+tk ir tirb-roundtrip <TIRB> <OUT>
+tk ir compile <IR> <TXT> --sidecar-dir vendor/Native
+tk ir compare <left> <right> --out <json>
+tk ir compare-source-txt <MS IR> <TXT IR> <OUT> [--sidecar-dir] [--only]
+tk ir tirb-build <IR> <TIRB>
+tk ir profile-build
+tk ir context-build <Native>
+tk ir items-verify
+
+tk ma rebuild <IR> <FST> <OUT>
+tk ma compile <MA> <TXT> --fst <FST> --ir-dir <IR> --against vendor/Native
+tk ma build <zip> <IR> <OUT>
+tk ma to-tirb <MA> <TIRB> --fst <FST> --ir-dir <IR>
+
+tk mod compose / delta / closure / order
+
+tk --time <command>       # 显示耗时
+tk --verbose <command>    # 显示原始 stdout
+
+

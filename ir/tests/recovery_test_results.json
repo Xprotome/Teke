@@ -1,0 +1,25 @@
+{
+  "run_date": "2026-12-11",
+  "tests": [
+    {"name":"input_zip_integrity","status":"passed","scope":"9 ZIP archives","result":"9/9 zipfile.testzip() passed"},
+    {"name":"v0.4_scripts_contract","status":"passed","scope":"recovered/v0.4_workspace/v0.4/test_scripts_contract_v04.py","result":"11 passed, 0 failed"},
+    {"name":"v0.5_operation_parameter_model","status":"passed","scope":"recovered/v0.5_artifacts/test_operation_parameter_model_v05.py","result":"11 named checks passed"},
+    {"name":"v0.5_ms_scripts_ir_schema_and_semantic","status":"passed","scope":"scripts_ir_ms_v0.5.json + ir_schema_v0.5.json","result":"schema passed; semantic passed; 0 errors; 5 advisory warnings"},
+    {"name":"v0.5_native_txt_scripts_ir_schema_and_semantic","status":"passed","scope":"scripts_ir_from_native_txt_v0.5.json + ir_schema_v0.5.json","result":"schema passed; semantic passed; 0 errors; 5 advisory warnings"},
+    {"name":"v0.6_self_test","status":"passed","scope":"recovered/IR_Schema_V0.6_Shared_Catalogue_27_Modules_Draft/v0.6/tests/test_v06.py","result":"6 passed"},
+    {"name":"all_recovered_module_schemas_meta_validation","status":"passed","scope":"27 Schema files including Scripts v0.5","result":"27/27 Draft 2020-12 Meta-Schema valid; not a semantic strictness result"},
+    {"name":"v0.6_build_reproducibility","status":"blocked","scope":"tools/build_v06.py","result":"requires missing absolute input /mnt/data/ir_schema_work/schema_discovery_27.json"},
+    {"name":"whole_directory_txt_to_ir_runtime","status":"inconclusive_resource_limit","scope":"v0.4 module_txt_to_ir() on supplied Native TXT directory","result":"process terminated by OS OOM; no full 27-module parse result claimed"}
+  ],
+  "historical_artifact_evidence_not_rerun": [
+    {"name":"v0.5_native_txt_vs_ms_scripts_comparison","status":"historical_report_passed","result":"610 scripts, 36,740 operations, 64,814 arguments, semantic mismatches 0; 21 resource numeric binding differences"},
+    {"name":"v0.4_scripts_byte_roundtrip","status":"historical_report_passed","result":"scripts.txt, variables.txt, quick_strings.txt byte compatibility reported; not 27-module roundtrip"},
+    {"name":"v0.7_native_txt_validation","status":"historical_report_passed","result":"32 checks passed, 0 failed; limited to structural mapping and selected modules"},
+    {"name":"v0.6_catalogue_and_module_inventory","status":"historical_report_passed","result":"1,394 catalogue records; 27 modules; 12,815 observed source records; 7/7 checks"}
+  ],
+  "warnings": [
+    "The v0.5 validator defaults to ir_schema_v0.4.json; v0.5 validation must pass --schema ir_schema_v0.5.json.",
+    "v0.5 semantic validators intentionally report signature and Processor metadata conflicts as advisory evidence, not hard ABI failures.",
+    "A successful Scripts parity test does not validate the other 26 modules."
+  ]
+}
