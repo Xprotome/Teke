@@ -1,0 +1,112 @@
+```gitignore
+# ==================================================
+# Python runtime and test caches
+# ==================================================
+
+__pycache__/
+.pytest_cache/
+*.py[cod]
+
+# ==================================================
+# Local environments and editor files
+# ==================================================
+
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+.vscode/
+.idea/
+*.swp
+*~
+.~lock.*
+
+# ==================================================
+# Generated project outputs
+# ==================================================
+
+/build/
+/dist/
+/ir/recovered/
+
+# IR build: preserve currently required build dependencies
+/ir/build/*
+!/ir/build/operation_profile_v0.4.json.gz
+!/ir/build/native_target_context_v1.json
+
+# ==================================================
+# External source baselines
+# ==================================================
+
+/vendor/*
+!/vendor/README.md
+
+/ma_reference/*
+!/ma_reference/README.md
+
+# ==================================================
+# External source archives
+# ==================================================
+
+/MBW-source.zip
+/NVsource.zip
+/mods.zip
+/mods/*.zip
+/*_source.zip
+
+# ==================================================
+# Mod generated outputs
+# ==================================================
+
+/mods/*
+
+# Third-party game assets: review licensing before publishing
+mods/**/assets/
+
+# ==================================================
+# Native build products
+# ==================================================
+
+*.o
+*.obj
+*.a
+*.lib
+*.pdb
+*.ilk
+
+# ==================================================
+# Temporary and OS files
+# ==================================================
+
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini
+*.lnk
+
+/lib/fst/fstc.exe
+```
+
+/_archive/*
+/docs/*
+# git status 现状
+# git log 日志
+# git commit -m "提交"
+# git add -A 添加到git
+# git restore teke-console.sh
+# 恢复某文件
+# git reset docs/ 清除暂存区
+# git branch 查看所有支线
+# git branch feature/fst-report
+# 新增新支线
+# git switch -c feature/fst-report
+# 切换到支线
+#
+# git switch master
+# git merge feature/fst-report
+# 合并支线
+#
+#

@@ -1,0 +1,9 @@
+#include "tirb02_writer.h"
+#include <stdio.h>
+#include <string.h>
+static TirbValue str(const char*x){TirbValue v={0};v.kind=TIRB_STRING;v.data=(const unsigned char*)x;v.size=strlen(x);return v;}
+static TirbValue num(int64_t n){TirbValue v={0};v.kind=TIRB_INT;static unsigned char b[8];uint64_t u=n<0?(uint64_t)(-n):(uint64_t)n;size_t z=0;do{b[z++]=(unsigned char)(u&255);u>>=8;}while(u);v.data=b;v.size=z;v.negative=n<0;return v;}
+static TirbValue map(TirbPair*p,size_t n){TirbValue v={0};v.kind=TIRB_MAP;v.pairs=p;v.count=n;return v;}
+int main(void){TirbValue mk=str("module_id"),mv=str("scripts"),mk2=str("ir_version"),mv2=str("1.0.0");TirbPair mps[]={{&mk,&mv},{&mk2,&mv2}};TirbValue meta=map(mps,2);
+TirbValue op={0};op.kind=TIRB_OPERATION;op.op_known=1;op.opcode=100;op.op_flags=1;op.alias_index=0;op.source_order=7;TirbValue p0=num(-228);TirbValue*params[]={&p0};op.items=params;op.count=1;
+TirbValue arr={0};arr.kind=TIRB_ARRAY;TirbValue*ops[]={&op};arr.items=ops;arr.count=1;TirbValue pk=str("operations");TirbPair sp[]={{&pk,&arr}};TirbValue sem=map(sp,1);TirbValue ik=str("identity"),sk=str("semantic"),nk=str("namespace"),nv=str("scripts"),namek=str("name"),namev=str("test_script");TirbPair ip[]={{&nk,&nv},{&namek,&namev}};TirbValue id=map(ip,2);TirbPair rp[]={{&ik,&id},{&sk,&sem}};TirbValue rm=map(rp,2);TirbValue rec={0};rec.kind=TIRB_RECORD;rec.record_value=&rm;TirbValue*records[]={&rec};const char*aliases[]={"assign"};const char*teke[]={"assign"};TirbOpDef def={100,aliases,teke,1};unsigned char h[32]={0};TirbDocument d={0};d.meta=&meta;d.records=records;d.record_count=1;d.opdefs=&def;d.opdef_count=1;d.hashes.catalogue_sha256=h;d.hashes.profile_sha256=h;d.hashes.syntax_sha256=h;d.records_per_block=64;d.compression_level=6;char err[256]={0};if(!tirb02_write_memory("/tmp/tirb02_c_writer_ops.tirb",&d,err,sizeof(err))){fprintf(stderr,"writer: %s\n",err);return 1;}puts("C writer operation/bigint PASS");return 0;}

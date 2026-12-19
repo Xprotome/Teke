@@ -1,0 +1,298 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://teke-ir.invalid/schema/v1/modules/dialogs.schema.json",
+  "title": "IR v1 module: dialogs",
+  "type": "object",
+  "properties": {
+    "ir_version": {
+      "const": "1.0.0"
+    },
+    "module_id": {
+      "const": "dialogs"
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "semantic": {
+            "type": "object",
+            "properties": {
+              "partner": {
+                "$ref": "#/$defs/JsonValue"
+              },
+              "input_state": {
+                "$ref": "#/$defs/ResourceRef"
+              },
+              "conditions": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Operation"
+                }
+              },
+              "text": {
+                "type": "string"
+              },
+              "output_state": {
+                "$ref": "#/$defs/ResourceRef"
+              },
+              "consequences": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/Operation"
+                }
+              },
+              "voice_over": {
+                "$ref": "#/$defs/ResourceRef"
+              }
+            },
+            "required": [
+              "conditions",
+              "consequences",
+              "input_state",
+              "output_state",
+              "partner",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "preservation": {
+            "$ref": "#/$defs/RecordPreservation"
+          },
+          "identity": {
+            "$ref": "#/$defs/ResourceRef"
+          }
+        },
+        "required": [
+          "semantic",
+          "preservation",
+          "identity"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "preservation": {
+      "$ref": "#/$defs/DocumentPreservation"
+    }
+  },
+  "required": [
+    "ir_version",
+    "module_id",
+    "records",
+    "preservation"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "JsonValue": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        }
+      ]
+    },
+    "ResourceRef": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "build_index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "domain",
+        "namespace",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "Operation": {
+      "type": "object",
+      "properties": {
+        "opcode": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        },
+        "source_order": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "opcode",
+        "parameters",
+        "source_order"
+      ],
+      "additionalProperties": false
+    },
+    "RecordPreservation": {
+      "type": "object",
+      "properties": {
+        "source_record": {
+          "$ref": "#/$defs/JsonValue"
+        },
+        "source_line": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        },
+        "source_record_index": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "raw_tokens": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unavailable_fields": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "format_hints": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          }
+        }
+      },
+      "required": [
+        "source_record",
+        "source_line",
+        "source_record_index",
+        "raw_tokens",
+        "unavailable_fields",
+        "notes"
+      ],
+      "additionalProperties": false
+    },
+    "DocumentPreservation": {
+      "type": "object",
+      "properties": {
+        "source_path": {
+          "type": "string"
+        },
+        "source_filename": {
+          "type": "string"
+        },
+        "source_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_encoding": {
+          "type": "string"
+        },
+        "line_ending": {
+          "enum": [
+            "LF",
+            "CRLF",
+            "CR",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "reader_version": {
+          "const": "1.0.0"
+        },
+        "source_format_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sidecar_files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source_bytes_base64": {
+          "type": "string",
+          "contentEncoding": "base64"
+        },
+        "source_bytes_length": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "semantic_fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "source_path",
+        "source_filename",
+        "source_sha256",
+        "source_encoding",
+        "line_ending",
+        "reader_version",
+        "source_format_version",
+        "sidecar_files",
+        "diagnostics"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
