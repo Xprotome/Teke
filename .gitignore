@@ -80,7 +80,7 @@ mods/**/assets/
 # Temporary and OS files
 # ==================================================
 
-
+fix_*.sh
 *.bak.*
 *.orig
 *.rej
