@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'teke'/'src'),str(ROOT/'teke'/'tools'),str(ROOT/'ir'/'src')]
 import ma_compile
-from ma import fst as ma_fst
+from ma import layout as ma_fst
 from translate import profiles
 from ir_bridge import load_ir_document
 

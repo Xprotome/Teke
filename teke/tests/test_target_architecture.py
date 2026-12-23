@@ -13,7 +13,7 @@ from closure import graph as closure_graph  # noqa: E402
 from closure import query as closure_query  # noqa: E402
 from delta import diff as delta_diff  # noqa: E402
 from ir_v1 import canonical_ir, ir_to_txt, ms_to_ir, operands, txt_to_ir  # noqa: E402
-from ma import fst as ma_fst  # noqa: E402
+from ma import layout as ma_fst  # noqa: E402
 from surface import operator_map  # noqa: E402
 from translate import ir_to_teke, teke_to_ir  # noqa: E402
 

@@ -27,7 +27,7 @@ try:
     import modcompact_core as _modcompact_core  # noqa: E402
 except ImportError:  # Python reference fallback
     _modcompact_core = None
-from ma import fst as ma_fst  # noqa: E402
+from ma import layout as ma_fst  # noqa: E402
 from module_ir import troops as troops_profile  # noqa: E402
 from module_ir.operands import OperandCodec  # noqa: E402
 from translate import profiles  # noqa: E402

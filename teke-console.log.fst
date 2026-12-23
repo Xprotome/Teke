@@ -374,3 +374,11 @@ console_event:
     duration_seconds = 0.359000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T16:12:36+08:00"
+    command = "ma rebuild build/local_chain_20261223/native_tirb teke/layouts/module_architecture.fst build/local_chain_20261223/native_mateke"
+    arguments_json = "[\"ma\", \"rebuild\", \"build/local_chain_20261223/native_tirb\", \"teke/layouts/module_architecture.fst\", \"build/local_chain_20261223/native_mateke\"]"
+    exit_code = 0
+    duration_seconds = 12.406000
+    python = "Python 3.11.9"
+    output_mode = "full"

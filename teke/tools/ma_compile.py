@@ -36,7 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "teke" / "src"))
 sys.path.insert(0, str(ROOT / "ir" / "src"))
 
-from ma import fst as ma_fst  # noqa: E402
+from ma import layout as ma_fst  # noqa: E402
 from module_ir import (  # noqa: E402
     factions,
     generic,
