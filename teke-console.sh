@@ -16,6 +16,28 @@ cd "$ROOT"
 CONSOLE_ORIGINAL_ARGS=("$@")
 CONSOLE_OUTPUT_MODE="full"
 
+# === TEKE_PYTHON_CFG_OVERRIDE ===
+if [[ -z "${TEKE_PYTHON:-}" ]]; then
+  _cfg_probe_py=""
+  for _cand in "python" "python3" "py -3"; do
+    read -r -a _arr <<< "$_cand"
+    if "${_arr[@]}" -c 'import sys; raise SystemExit(0 if sys.version_info.major == 3 else 1)' >/dev/null 2>&1; then
+      _cfg_probe_py="$_cand"; break
+    fi
+  done
+  if [[ -n "$_cfg_probe_py" ]]; then
+    read -r -a _arr <<< "$_cfg_probe_py"
+    _cfg_py="$("${_arr[@]}" -c "import sys; sys.path.insert(0, r'$CONSOLE_DIR/teke/src'); from config import get_config; print(get_config(r'$CONSOLE_DIR', 'python.executable') or '')" 2>/dev/null || true)"
+    if [[ -n "$_cfg_py" ]]; then
+      read -r -a _cand_arr <<< "$_cfg_py"
+      if "${_cand_arr[@]}" -c 'import sys; raise SystemExit(0 if sys.version_info.major == 3 else 1)' >/dev/null 2>&1; then
+        TEKE_PYTHON="$_cfg_py"
+      fi
+    fi
+  fi
+fi
+# === END TEKE_PYTHON_CFG_OVERRIDE ===
+
 if [[ -n "${TEKE_PYTHON:-}" ]]; then
   PY=()
   # TEKE_PYTHON may contain an executable only; arguments belong in TEKE_PYTHON_ARGS.
@@ -354,7 +376,7 @@ case "${1:-help}" in
       build)
         [[ -f "$ROOT/lib/fst/build.sh" ]] || die "找不到 FST GCC 构建脚本：$ROOT/lib/fst/build.sh"
         say "使用 GCC 构建 FST C Native 库"
-        bash "$ROOT/lib/fst/build.sh"
+        TEKE_PYTHON="${PY[*]}" bash "$ROOT/lib/fst/build.sh"
         ;;
       check|json|dump|from-json)
         ensure_fstc >/dev/null

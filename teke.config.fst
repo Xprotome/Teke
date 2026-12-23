@@ -4,3 +4,5 @@ teke_config:
     version = "1"
     paths:
         operation_profile = "build/operation_profile_v0.4.json.gz"
+    python:
+        executable = "python"

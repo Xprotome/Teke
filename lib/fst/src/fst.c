@@ -1,5 +1,7 @@
 #define _GNU_SOURCE
+#ifndef FST_BUILD_SHARED
 #define FST_BUILD_SHARED
+#endif
 #include "fst.h"
 
 #include <stdio.h>

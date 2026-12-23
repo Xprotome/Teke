@@ -4,6 +4,16 @@ import tempfile
 from pathlib import Path
 import fst_api
 
+# --- UTF-8 subprocess patch ---
+import subprocess as _utf8_sp_mod
+_utf8_orig_run = _utf8_sp_mod.run
+def _utf8_run(*a, **kw):
+    kw.setdefault("encoding", "utf-8")
+    kw.setdefault("errors", "replace")
+    return _utf8_orig_run(*a, **kw)
+_utf8_sp_mod.run = _utf8_run
+# --- end ---
+
 root = Path(__file__).resolve().parent
 assert fst_api.check(root / "sample.fst").startswith("OK:")
 data = json.loads(fst_api.json_text(root / "sample.fst", pretty=True))

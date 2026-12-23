@@ -178,3 +178,25 @@ def resolve_profile(root=None):
             return p
 
     return root / "ir/build/operation_profile_v0.4.json.gz"
+
+def resolve_python(root=None):
+    """env > config > 自动探测 顺序解析 Python 可执行文件。"""
+    import os, shlex, subprocess
+    root = Path(root) if root else Path.cwd()
+    env = os.environ.get("TEKE_PYTHON")
+    if env:
+        return shlex.split(env)
+    cfg = load_config(root).get("python.executable")
+    if cfg:
+        return shlex.split(cfg)
+    for cand in (["python"], ["python3"], ["py", "-3"]):
+        try:
+            r = subprocess.run(
+                cand + ["-c", "import sys; assert sys.version_info.major == 3"],
+                capture_output=True, timeout=5,
+            )
+            if r.returncode == 0:
+                return cand
+        except Exception:
+            continue
+    return ["python"]

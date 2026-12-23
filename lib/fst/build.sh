@@ -1,4 +1,19 @@
 #!/usr/bin/env bash
+
+# === TEKE_PYTHON_PY_ARRAY ===
+if [[ -n "${TEKE_PYTHON:-}" ]]; then
+    read -r -a PY <<< "$TEKE_PYTHON"
+else
+    PY=()
+    for _cand in "python" "python3" "py -3"; do
+        read -r -a _arr <<< "$_cand"
+        if "${_arr[@]}" -c 'import sys; assert sys.version_info.major == 3' >/dev/null 2>&1; then
+            PY=("${_arr[@]}")
+            break
+        fi
+    done
+fi
+# === END TEKE_PYTHON_PY_ARRAY ===
 set -Eeuo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 CC="${CC:-gcc}"
@@ -19,12 +34,13 @@ fi
 printf '[FST] Built shared library: %s\n' "$SHARED"
 printf '[FST] Built CLI: %s\n' "$CLI"
 "$CLI" --help >/dev/null
-python3 "$HERE/tests/test_fst.py" "$CLI"
+"${PY[@]}" "$HERE/tests/test_fst.py" "$CLI"
 SMOKE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/fst-abi-smoke.XXXXXX")"
 if [[ "$RID" == win-x64 ]]; then SMOKE="$SMOKE_DIR/abi-smoke.exe"; else SMOKE="$SMOKE_DIR/abi-smoke"; fi
 trap 'rm -rf "$SMOKE_DIR"' EXIT
-"$CC" -std=c11 -Wall -Wextra -Werror -DFST_NO_MAIN -I"$HERE/include" "$HERE/src/fst.c" "$HERE/tests/abi_smoke.c" -lm -o "$SMOKE"
+"$CC" -std=c11 -Wall -Wextra -Werror -DFST_NO_MAIN -DFST_BUILD_SHARED -I"$HERE/include" "$HERE/src/fst.c" "$HERE/tests/abi_smoke.c" -lm -o "$SMOKE"
 "$SMOKE"
 rm -rf "$SMOKE_DIR"
 trap - EXIT
-PYTHONPATH="$HERE" python3 "$HERE/tests/test_python_api.py"
+PYTHONPATH="$HERE" "${PY[@]}" "$HERE/tests/test_python_api.py"
+

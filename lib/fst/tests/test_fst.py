@@ -2,6 +2,16 @@ from __future__ import annotations
 import json, subprocess, sys, tempfile
 from pathlib import Path
 
+# --- UTF-8 subprocess patch ---
+import subprocess as _utf8_sp_mod
+_utf8_orig_run = _utf8_sp_mod.run
+def _utf8_run(*a, **kw):
+    kw.setdefault("encoding", "utf-8")
+    kw.setdefault("errors", "replace")
+    return _utf8_orig_run(*a, **kw)
+_utf8_sp_mod.run = _utf8_run
+# --- end ---
+
 exe = Path(sys.argv[1]).resolve()
 root = Path(__file__).resolve().parent
 

@@ -230,3 +230,59 @@ console_event:
     duration_seconds = 0.297000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:38:13+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.297000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:38:59+08:00"
+    command = "fst build"
+    arguments_json = "[\"fst\", \"build\"]"
+    exit_code = 1
+    duration_seconds = 3.656000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:39:33+08:00"
+    command = "config set python.executable python"
+    arguments_json = "[\"config\", \"set\", \"python.executable\", \"python\"]"
+    exit_code = 0
+    duration_seconds = 0.281000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:39:40+08:00"
+    command = "fst build"
+    arguments_json = "[\"fst\", \"build\"]"
+    exit_code = 1
+    duration_seconds = 3.735000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:41:09+08:00"
+    command = "fst build"
+    arguments_json = "[\"fst\", \"build\"]"
+    exit_code = 1
+    duration_seconds = 3.735000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:42:52+08:00"
+    command = "fst build"
+    arguments_json = "[\"fst\", \"build\"]"
+    exit_code = 1
+    duration_seconds = 3.640000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:44:02+08:00"
+    command = "fst build"
+    arguments_json = "[\"fst\", \"build\"]"
+    exit_code = 0
+    duration_seconds = 3.984000
+    python = "Python 3.11.9"
+    output_mode = "full"
