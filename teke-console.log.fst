@@ -54,3 +54,179 @@ console_event:
     duration_seconds = 5.844000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:49:52+08:00"
+    command = "config init"
+    arguments_json = "[\"config\", \"init\"]"
+    exit_code = 2
+    duration_seconds = 0.156000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:49:53+08:00"
+    command = "config set paths.operation_profile build/operation_profile_v0.4.json.gz"
+    arguments_json = "[\"config\", \"set\", \"paths.operation_profile\", \"build/operation_profile_v0.4.json.gz\"]"
+    exit_code = 2
+    duration_seconds = 0.157000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:49:53+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 2
+    duration_seconds = 0.156000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:50:00+08:00"
+    command = "ir build-txt vendor/Native build/local_chain_20261223/native_tirb --force"
+    arguments_json = "[\"ir\", \"build-txt\", \"vendor/Native\", \"build/local_chain_20261223/native_tirb\", \"--force\"]"
+    exit_code = 1
+    duration_seconds = 5.813000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:55:08+08:00"
+    command = "config init"
+    arguments_json = "[\"config\", \"init\"]"
+    exit_code = 2
+    duration_seconds = 0.156000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:55:09+08:00"
+    command = "config set paths.operation_profile build/operation_profile_v0.4.json.gz"
+    arguments_json = "[\"config\", \"set\", \"paths.operation_profile\", \"build/operation_profile_v0.4.json.gz\"]"
+    exit_code = 2
+    duration_seconds = 0.157000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:55:10+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 2
+    duration_seconds = 0.156000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:56:37+08:00"
+    command = "config init"
+    arguments_json = "[\"config\", \"init\"]"
+    exit_code = 2
+    duration_seconds = 0.156000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:56:38+08:00"
+    command = "config set paths.operation_profile build/operation_profile_v0.4.json.gz"
+    arguments_json = "[\"config\", \"set\", \"paths.operation_profile\", \"build/operation_profile_v0.4.json.gz\"]"
+    exit_code = 2
+    duration_seconds = 0.156000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:56:39+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 2
+    duration_seconds = 0.156000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:58:13+08:00"
+    command = "ir build-mspy vendor/NVsource build/local_chain_20261223/mspy_tirb --force"
+    arguments_json = "[\"ir\", \"build-mspy\", \"vendor/NVsource\", \"build/local_chain_20261223/mspy_tirb\", \"--force\"]"
+    exit_code = 1
+    duration_seconds = 0.343000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:59:22+08:00"
+    command = "config path"
+    arguments_json = "[\"config\", \"path\"]"
+    exit_code = 0
+    duration_seconds = 0.172000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T13:59:23+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.250000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:06:41+08:00"
+    command = "config set paths.operation_profile build/operation_profile_v0.4.json.gz"
+    arguments_json = "[\"config\", \"set\", \"paths.operation_profile\", \"build/operation_profile_v0.4.json.gz\"]"
+    exit_code = 0
+    duration_seconds = 0.250000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:06:47+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.250000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:06:56+08:00"
+    command = "ir build-mspy vendor/NVsource build/local_chain_20261223/mspy_tirb --force"
+    arguments_json = "[\"ir\", \"build-mspy\", \"vendor/NVsource\", \"build/local_chain_20261223/mspy_tirb\", \"--force\"]"
+    exit_code = 1
+    duration_seconds = 0.281000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:10:53+08:00"
+    command = "fst build"
+    arguments_json = "[\"fst\", \"build\"]"
+    exit_code = 49
+    duration_seconds = 2.875000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:12:14+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.297000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:12:26+08:00"
+    command = "fst build"
+    arguments_json = "[\"fst\", \"build\"]"
+    exit_code = 49
+    duration_seconds = 2.859000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:12:44+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.188000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:15:41+08:00"
+    command = "fst build"
+    arguments_json = "[\"fst\", \"build\"]"
+    exit_code = 49
+    duration_seconds = 2.921000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:15:44+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.297000
+    python = "Python 3.11.9"
+    output_mode = "full"

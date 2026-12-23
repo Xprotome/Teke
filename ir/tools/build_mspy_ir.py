@@ -22,8 +22,16 @@ ROOT = Path(__file__).resolve().parents[2]
 IR_ROOT = ROOT / "ir" if (ROOT / "ir" / "schemas" / "v1" / "module_registry.json").is_file() else ROOT
 REGISTRY = IR_ROOT / "schemas" / "v1" / "module_registry.json"
 CAPTURE_SCRIPT = IR_ROOT / "tools" / "capture_ms_sources_py3_compat.py"
-OP_PROFILE = IR_ROOT / "build" / "operation_profile_v0.4.json.gz"
-if not OP_PROFILE.is_file(): OP_PROFILE = ROOT / "teke" / "catalogue" / "operation_profile_v0.4.json.gz"
+# wired by wire_config_profile.sh: env > config > 默认路径
+try:
+    import sys as _sys_cfg
+    if str(ROOT / "teke" / "src") not in _sys_cfg.path:
+        _sys_cfg.path.insert(0, str(ROOT / "teke" / "src"))
+    from config import resolve_profile as _resolve_profile
+    OP_PROFILE = _resolve_profile(ROOT)
+except Exception:
+    OP_PROFILE = IR_ROOT / "build" / "operation_profile_v0.4.json.gz"
+    if not OP_PROFILE.is_file(): OP_PROFILE = ROOT / "teke" / "catalogue" / "operation_profile_v0.4.json.gz"
 
 
 def sha256(path: Path) -> str:

@@ -336,6 +336,15 @@ display_report() {
   fi
 }
 
+# === tk config 子命令预路由（由 fix_config_v2.sh 注入）===
+if [[ "${1:-}" == "config" && $# -ge 2 ]]; then
+  sub="$2"; shift 2
+  case "$sub" in
+    show|get|set|unset|init|path) set -- "config-$sub" "$@";;
+    *) die "未知 config 子命令：$sub（可用：show、get、set、unset、init、path）";;
+  esac
+fi
+
 case "${1:-help}" in
   help|-h|--help) usage ;;
   fst)
@@ -805,6 +814,70 @@ PY
         git commit -m "$2"
         ;;
     esac
+    ;;
+  config-show)
+    say "当前 Teke 配置"
+    "${PY[@]}" - "$ROOT" <<'PYC'
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]) / "teke" / "src"))
+from config import load_config
+cfg = load_config(sys.argv[1])
+if not cfg:
+    print("(无配置项；teke.config.fst 缺失、为空，或 FST 库不可用)")
+else:
+    for k in sorted(cfg):
+        print(f"  {k} = {cfg[k]!r}")
+PYC
+    ;;
+  config-get)
+    [[ $# -ge 2 ]] || die "用法：tk config get <key>"
+    "${PY[@]}" - "$ROOT" "$2" <<'PYC'
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]) / "teke" / "src"))
+from config import get_config
+v = get_config(sys.argv[1], sys.argv[2])
+if v is None:
+    print(f"(未设置: {sys.argv[2]})")
+else:
+    print(v)
+PYC
+    ;;
+  config-set)
+    [[ $# -ge 3 ]] || die "用法：tk config set <key> <value>"
+    "${PY[@]}" - "$ROOT" "$2" "$3" <<'PYC'
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]) / "teke" / "src"))
+from config import set_config
+set_config(sys.argv[1], sys.argv[2], sys.argv[3])
+print(f"OK: {sys.argv[2]} = {sys.argv[3]}")
+PYC
+    ;;
+  config-unset)
+    [[ $# -ge 2 ]] || die "用法：tk config unset <key>"
+    "${PY[@]}" - "$ROOT" "$2" <<'PYC'
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]) / "teke" / "src"))
+from config import unset_config
+unset_config(sys.argv[1], sys.argv[2])
+print(f"OK: 已删除 {sys.argv[2]}")
+PYC
+    ;;
+  config-init)
+    "${PY[@]}" - "$ROOT" <<'PYC'
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(sys.argv[1]) / "teke" / "src"))
+from config import init_config
+p = init_config(sys.argv[1])
+print(f"OK: {p}")
+PYC
+    ;;
+  config-path)
+    echo "$ROOT/teke.config.fst"
     ;;
   *) usage; die "未知命令：$1" ;;
 esac

@@ -31,7 +31,7 @@
 #endif
 
 /* ------------------------------------------------------------------ */
-/* 基础类型                                                            */
+/* 鍩虹绫诲瀷                                                            */
 /* ------------------------------------------------------------------ */
 
 typedef enum {
@@ -103,7 +103,7 @@ typedef struct {
 } buf;
 
 /* ------------------------------------------------------------------ */
-/* 错误与基础工具                                                      */
+/* 閿欒涓庡熀纭€宸ュ叿                                                      */
 /* ------------------------------------------------------------------ */
 
 static void seterr(fst_error *e, fst_status c, int line, const char *fmt, ...)
@@ -135,7 +135,7 @@ static char *trim(char *s)
 }
 
 /* ------------------------------------------------------------------ */
-/* 动态缓冲区                                                          */
+/* 鍔ㄦ€佺紦鍐插尯                                                          */
 /* ------------------------------------------------------------------ */
 
 static void bneed(buf *b, size_t x)
@@ -180,7 +180,7 @@ static void bprintf(buf *b, const char *fmt, ...)
 }
 
 /* ------------------------------------------------------------------ */
-/* 节点管理                                                            */
+/* 鑺傜偣绠＄悊                                                            */
 /* ------------------------------------------------------------------ */
 
 static struct fst_node *node_new(
@@ -244,7 +244,7 @@ static struct fst_node *findnode(struct fst_node *n, const char *k)
 }
 
 /* ------------------------------------------------------------------ */
-/* 字符串扫描辅助                                                      */
+/* 瀛楃涓叉壂鎻忚緟鍔?                                                     */
 /* ------------------------------------------------------------------ */
 
 static int topchar(const char *s, char target)
@@ -360,7 +360,7 @@ static int split_tokens(const char *s, char ***out)
 }
 
 /* ------------------------------------------------------------------ */
-/* 变量替换                                                            */
+/* 鍙橀噺鏇挎崲                                                            */
 /* ------------------------------------------------------------------ */
 
 static char *substitute(parser *p, const char *raw, int line)
@@ -411,7 +411,7 @@ static char *substitute(parser *p, const char *raw, int line)
 }
 
 /* ------------------------------------------------------------------ */
-/* 值推断                                                              */
+/* 鍊兼帹鏂?                                                             */
 /* ------------------------------------------------------------------ */
 
 static value infer_value(const char *raw)
@@ -422,7 +422,7 @@ static value infer_value(const char *raw)
     size_t n = strlen(t);
     v.raw = strdup(raw);
 
-    /* 字符串 */
+    /* 瀛楃涓?*/
     if (n >= 2 &&
         ((t[0] == '"' && t[n - 1] == '"') ||
          (t[0] == '\'' && t[n - 1] == '\''))) {
@@ -455,7 +455,7 @@ static value infer_value(const char *raw)
         return v;
     }
 
-    /* 整数 */
+    /* 鏁存暟 */
     char *end = NULL;
     errno = 0;
     long long iv = strtoll(t, &end, 10);
@@ -498,7 +498,7 @@ static value infer_value(const char *raw)
         }
     }
 
-    /* double，兼容结尾 d */
+    /* double锛屽吋瀹圭粨灏?d */
     size_t tn = strlen(t);
     char *num = t;
     char *numcopy = NULL;
@@ -526,7 +526,7 @@ static value infer_value(const char *raw)
 
     free(numcopy);
 
-    /* 其他都按字符串 */
+    /* 鍏朵粬閮芥寜瀛楃涓?*/
     v.type = V_STRING;
     v.s = unescape(t);
     free(t);
@@ -534,14 +534,14 @@ static value infer_value(const char *raw)
 }
 
 /* ------------------------------------------------------------------ */
-/* 标量与列表添加                                                      */
+/* 鏍囬噺涓庡垪琛ㄦ坊鍔?                                                     */
 /* ------------------------------------------------------------------ */
 
 static void addscalar(
     parser *p, struct fst_node *parent,
     const char *name, const char *raw, int line)
 {
-    /* fint 小数位检查 */
+    /* fint 灏忔暟浣嶆鏌?*/
     char *probe = strdup(raw);
     char *pt = trim(probe);
     size_t pn = strlen(pt);
@@ -673,36 +673,115 @@ static struct fst_node *newcontainer(
 }
 
 /* ------------------------------------------------------------------ */
-/* 解析                                                                */
+/* 瑙ｆ瀽                                                                */
 /* ------------------------------------------------------------------ */
 
 static int parse_children(parser *p, struct fst_node *parent, int parent_indent);
 
 static void parse_kv(parser *p, struct fst_node *parent, const char *text, int line)
 {
-    char **t = NULL;
-    int n = split_tokens(text, &t);
+    const char *s = text;
 
-    for (int i = 0; i < n && !p->failed; i++) {
-        int eq = topchar(t[i], '=');
-        if (eq <= 0) {
-            seterr(p->err, FST_E_SYNTAX, line, "cannot parse token: %s", t[i]);
+    while (*s && !p->failed) {
+        while (isspace((unsigned char)*s)) s++;
+        if (!*s) break;
+
+        /* 璇诲彇閿悕銆傚厑璁稿甫寮曞彿鐨勯敭鍚嶅寘鍚┖鏍笺€?*/
+        const char *key_start = s;
+        const char *key_end = NULL;
+
+        if (*s == '\'' || *s == '"') {
+            char q = *s++;
+            while (*s) {
+                if (*s == '\\' && s[1]) {
+                    s += 2;
+                    continue;
+                }
+                if (*s++ == q) break;
+            }
+            if (s == key_start + 1 || s[-1] != q) {
+                seterr(p->err, FST_E_SYNTAX, line,
+                       "unterminated quoted key");
+                p->failed = 1;
+                break;
+            }
+            key_end = s;
+        } else {
+            while (*s && !isspace((unsigned char)*s) && *s != '=') s++;
+            key_end = s;
+        }
+
+        while (isspace((unsigned char)*s)) s++;
+        if (*s != '=') {
+            char *token = xstrndup(key_start, (size_t)(key_end - key_start));
+            seterr(p->err, FST_E_SYNTAX, line,
+                   "expected '=' after key: %s", token);
+            free(token);
             p->failed = 1;
             break;
         }
 
-        char *k = xstrndup(t[i], (size_t)eq);
-        char *key = unquote(trim(k));
-        char *v = strdup(t[i] + eq + 1);
-        addscalar(p, parent, key, trim(v), line);
+        char *key_raw = xstrndup(key_start, (size_t)(key_end - key_start));
+        char *key = unquote(trim(key_raw));
+        free(key_raw);
+        if (!*key) {
+            seterr(p->err, FST_E_SYNTAX, line, "empty key before '='");
+            free(key);
+            p->failed = 1;
+            break;
+        }
 
+        s++; /* '=' */
+        while (isspace((unsigned char)*s)) s++;
+        if (!*s) {
+            seterr(p->err, FST_E_SYNTAX, line,
+                   "missing value for key: %s", key);
+            free(key);
+            p->failed = 1;
+            break;
+        }
+
+        /* 寮曞彿鍊煎彲鍖呭惈绌烘牸锛涢潪寮曞彿鍊煎欢缁師鏈夌殑鍗?token 瑙勫垯銆?*/
+        const char *value_start = s;
+        const char *value_end = NULL;
+        if (*s == '\'' || *s == '"') {
+            char q = *s++;
+            int closed = 0;
+            while (*s) {
+                if (*s == '\\' && s[1]) {
+                    s += 2;
+                    continue;
+                }
+                if (*s++ == q) {
+                    closed = 1;
+                    break;
+                }
+            }
+            if (!closed) {
+                seterr(p->err, FST_E_SYNTAX, line,
+                       "unterminated quoted value for key: %s", key);
+                free(key);
+                p->failed = 1;
+                break;
+            }
+            value_end = s;
+            if (*s && !isspace((unsigned char)*s)) {
+                seterr(p->err, FST_E_SYNTAX, line,
+                       "unexpected character after quoted value for key: %s", key);
+                free(key);
+                p->failed = 1;
+                break;
+            }
+        } else {
+            while (*s && !isspace((unsigned char)*s)) s++;
+            value_end = s;
+        }
+
+        char *value = xstrndup(value_start, (size_t)(value_end - value_start));
+        addscalar(p, parent, key, value, line);
+        free(value);
         free(key);
-        free(k);
-        free(v);
     }
-
-    for (int i = 0; i < n; i++) free(t[i]);
-    free(t);
 }
 
 static void parse_inline(parser *p, struct fst_node *parent, const char *text, int line)
@@ -807,7 +886,7 @@ static int parse_children(parser *p, struct fst_node *parent, int parent_indent)
 }
 
 /* ------------------------------------------------------------------ */
-/* 变量表与路径                                                        */
+/* 鍙橀噺琛ㄤ笌璺緞                                                        */
 /* ------------------------------------------------------------------ */
 
 static int addvar(parser *p, const char *k, const char *v)
@@ -905,7 +984,7 @@ static char *strip_comment(const char *s)
 }
 
 /* ------------------------------------------------------------------ */
-/* Include 合并                                                        */
+/* Include 鍚堝苟                                                        */
 /* ------------------------------------------------------------------ */
 
 static void node_free(struct fst_node *n);
@@ -947,7 +1026,7 @@ static void merge_defaults(struct fst_node *target, struct fst_node *source)
 }
 
 /* ------------------------------------------------------------------ */
-/* 文件解析                                                            */
+/* 鏂囦欢瑙ｆ瀽                                                            */
 /* ------------------------------------------------------------------ */
 
 static int parse_text(
@@ -1004,7 +1083,7 @@ static int parse_text(
     p->max_nodes = opts && opts->max_nodes ? opts->max_nodes : 1000000;
     p->max_depth = opts && opts->max_depth ? opts->max_depth : 256;
 
-    /* ---- 第一遍：读取指令与源码行 ---- */
+    /* ---- 绗竴閬嶏細璇诲彇鎸囦护涓庢簮鐮佽 ---- */
     const char *cursor = text;
     int line_no = 0;
 
@@ -1017,7 +1096,7 @@ static int parse_text(
 
         char *directive = trim(raw);
 
-        /* FST/ 版本头 */
+        /* FST/ 鐗堟湰澶?*/
         if (*directive && !strncmp(directive, "FST/", 4)) {
             const char *v = directive + 4;
             int valid = *v != 0, digit = 0;
@@ -1036,7 +1115,7 @@ static int parse_text(
             continue;
         }
 
-        /* !指令 */
+        /* !鎸囦护 */
         if (*directive == '!') {
             if (!strncmp(directive, "!indent", 7)) {
                 char *eq = strchr(directive, '=');
@@ -1067,7 +1146,7 @@ static int parse_text(
             continue;
         }
 
-        /* 普通源码行 */
+        /* 鏅€氭簮鐮佽 */
         char *clean = strip_comment(raw);
         int indent = 0;
         char *q = clean;
@@ -1088,7 +1167,7 @@ static int parse_text(
         cursor = end + 1;
     }
 
-    /* 命令行变量优先于文件变量 */
+    /* 鍛戒护琛屽彉閲忎紭鍏堜簬鏂囦欢鍙橀噺 */
     if (opts) {
         for (size_t i = 0; i < opts->variable_count; ++i)
             addvar(p, opts->variables[i].name_utf8,
@@ -1108,13 +1187,13 @@ static int parse_text(
         }
     }
 
-    /* ---- 第二遍：解析树 ---- */
+    /* ---- 绗簩閬嶏細瑙ｆ瀽鏍?---- */
     struct fst_node *root = node_new(p, "", FST_NODE_BLOCK, NULL, 0);
     p->root = root;
     p->pos = 0;
     if (!root || p->failed) return 0;
 
-    /* 根可以从任意缩进层开始，与 C# parser 保持一致 */
+    /* 鏍瑰彲浠ヤ粠浠绘剰缂╄繘灞傚紑濮嬶紝涓?C# parser 淇濇寔涓€鑷?*/
     if (p->n) {
         int top = p->lines[0].indent;
         while (p->pos < p->n &&
@@ -1133,7 +1212,7 @@ static int parse_text(
 
     if (p->failed) return 0;
 
-    /* Include：被包含文件提供默认值，当前文件覆盖 */
+    /* Include锛氳鍖呭惈鏂囦欢鎻愪緵榛樿鍊硷紝褰撳墠鏂囦欢瑕嗙洊 */
     struct fst_node *include = findnode(root, "Include");
     if (include) {
         size_t count =
@@ -1178,7 +1257,7 @@ static int parse_text(
             free(full);
         }
 
-        /* 从根中移除 Include 节点 */
+        /* 浠庢牴涓Щ闄?Include 鑺傜偣 */
         for (size_t i = 0; i < root->nchildren; ++i) {
             if (root->children[i] == include) {
                 memmove(root->children + i,
@@ -1195,7 +1274,7 @@ static int parse_text(
 }
 
 /* ------------------------------------------------------------------ */
-/* 清理                                                                */
+/* 娓呯悊                                                                */
 /* ------------------------------------------------------------------ */
 
 static void node_free(struct fst_node *n)
@@ -1249,7 +1328,7 @@ static int parse_init(parser *p, const fst_options *o, fst_error *e)
 }
 
 /* ------------------------------------------------------------------ */
-/* 公共解析 API                                                        */
+/* 鍏叡瑙ｆ瀽 API                                                        */
 /* ------------------------------------------------------------------ */
 
 uint32_t fst_abi_version(void)
@@ -1398,7 +1477,7 @@ const fst_node *fst_node_item_at(const fst_node *n, size_t i)
 }
 
 /* ------------------------------------------------------------------ */
-/* JSON 输出                                                           */
+/* JSON 杈撳嚭                                                           */
 /* ------------------------------------------------------------------ */
 
 static void json_string(buf *b, const char *s)
@@ -1445,7 +1524,7 @@ static void json_obj(buf *b, const struct fst_node *n, int pretty, int depth)
     for (size_t i = 0; i < n->nchildren; i++) {
         const struct fst_node *c = n->children[i];
 
-        /* 匿名映射 __map__ 把内容平铺到当前对象 */
+        /* 鍖垮悕鏄犲皠 __map__ 鎶婂唴瀹瑰钩閾哄埌褰撳墠瀵硅薄 */
         if (c->kind == FST_NODE_MAP) {
             for (size_t j = 0; j < c->nchildren; j++) {
                 const struct fst_node *x = c->children[j];
@@ -1521,7 +1600,7 @@ static void json_node(buf *b, const struct fst_node *n, int pretty, int depth)
 }
 
 /* ------------------------------------------------------------------ */
-/* FST 输出                                                            */
+/* FST 杈撳嚭                                                            */
 /* ------------------------------------------------------------------ */
 
 static int safe_token(const char *s)
@@ -1611,7 +1690,7 @@ static void fst_children(buf *b, const struct fst_node *n, int depth)
     for (size_t i = 0; i < n->nchildren; i++) {
         const struct fst_node *c = n->children[i];
 
-        /* 匿名映射 */
+        /* 鍖垮悕鏄犲皠 */
         if (c->kind == FST_NODE_MAP) {
             for (int j = 0; j < depth * 4; j++) bputn(b, " ", 1);
             bputs(b, "_:\n");
@@ -1619,7 +1698,7 @@ static void fst_children(buf *b, const struct fst_node *n, int depth)
             continue;
         }
 
-        /* item 数组 */
+        /* item 鏁扮粍 */
         if (c->kind == FST_NODE_ITEM_LIST) {
             for (size_t k = 0; k < c->nitems; k++) {
                 for (int j = 0; j < depth * 4; j++) bputn(b, " ", 1);
@@ -1692,7 +1771,7 @@ void fst_buffer_free(void *p)
 }
 
 /* ------------------------------------------------------------------ */
-/* 兼容旧 C# NativeAOT 的字符串接口                                    */
+/* 鍏煎鏃?C# NativeAOT 鐨勫瓧绗︿覆鎺ュ彛                                    */
 /* ------------------------------------------------------------------ */
 
 static char *legacy_result(fst_status st, fst_error *e, char *payload)
@@ -1746,7 +1825,7 @@ char *fstc_dump(const char *path)
 }
 
 /* ------------------------------------------------------------------ */
-/* 目录创建                                                            */
+/* 鐩綍鍒涘缓                                                            */
 /* ------------------------------------------------------------------ */
 
 static int ensure_parent_dirs(const char *file)
@@ -1780,7 +1859,7 @@ static int ensure_parent_dirs(const char *file)
 }
 
 /* ------------------------------------------------------------------ */
-/* JSON 解析（用于 from-json）                                          */
+/* JSON 瑙ｆ瀽锛堢敤浜?from-json锛?                                         */
 /* ------------------------------------------------------------------ */
 
 typedef struct {
@@ -1871,7 +1950,7 @@ static char *jstring(jp *j)
                     }
                     j->p += 4;
 
-                    /* UTF-16 代理对 */
+                    /* UTF-16 浠ｇ悊瀵?*/
                     if (cp >= 0xd800 && cp <= 0xdbff &&
                         j->s[j->p] == '\\' && j->s[j->p + 1] == 'u') {
                         unsigned lo;
@@ -2140,7 +2219,7 @@ void fstc_free(void *p)
 }
 
 /* ------------------------------------------------------------------ */
-/* CLI 入口                                                            */
+/* CLI 鍏ュ彛                                                            */
 /* ------------------------------------------------------------------ */
 
 #ifndef FST_NO_MAIN
@@ -2148,7 +2227,7 @@ void fstc_free(void *p)
 static void usage(void)
 {
     puts(
-        "fstc — FST/1.1.2 C parser\n"
+        "fstc 鈥?FST/1.1.2 C parser\n"
         "Usage:\n"
         "  fstc check <file> [--var k=v] [--pathbase exe|file]\n"
         "  fstc json <file> [--var k=v] [--pathbase exe|file] [--pretty]\n"

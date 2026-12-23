@@ -138,3 +138,5 @@ py -3	Windows Python Launcher（备用入口）	当时未验证
 # 日志
 - 每次调用追加一条 `console_event:` 到 `teke-console.log.fst`，字段：`timestamp` / `command` / `arguments_json` / `exit_code` / `duration_seconds` / `python` / `output_mode`。
 - 写日志失败只警告，不改变退出码。
+推送的时候直接：
+git push -u origin main 就可以了

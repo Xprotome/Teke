@@ -20,8 +20,16 @@ def _catalogue(root=None, syntax_path=None):
     syntax = Path(syntax_path).resolve() if syntax_path else root / 'teke' / 'catalogue' / 'Teke_Operation_Syntax.xlsx'
     if not syntax.is_file():
         raise TIRBError('Teke Operation Syntax workbook not found: %s' % syntax)
-    profile = root / 'ir' / 'build' / 'operation_profile_v0.4.json.gz'
-    if not profile.is_file(): profile = root / 'teke' / 'catalogue' / 'operation_profile_v0.4.json.gz'
+    # wired by wire_config_profile.sh: env > config > 默认路径
+    try:
+        import sys as _sys_cfg
+        if str(root / 'teke' / 'src') not in _sys_cfg.path:
+            _sys_cfg.path.insert(0, str(root / 'teke' / 'src'))
+        from config import resolve_profile as _resolve_profile
+        profile = _resolve_profile(root)
+    except Exception:
+        profile = root / 'ir' / 'build' / 'operation_profile_v0.4.json.gz'
+        if not profile.is_file(): profile = root / 'teke' / 'catalogue' / 'operation_profile_v0.4.json.gz'
     if not profile.is_file():
         raise TIRBError('operation_profile_v0.4.json.gz not found under ir/build or teke/catalogue')
     if not (root / 'teke' / 'src' / 'ms' / 'data' / 'operations.json.gz').is_file():
@@ -55,8 +63,16 @@ def save_document(document, path, *, root=None, syntax_path=None, block_records=
 @lru_cache(maxsize=4)
 def _operation_code_map(root=None):
     root = _project_root(root)
-    profile_path = root / 'ir' / 'build' / 'operation_profile_v0.4.json.gz'
-    if not profile_path.is_file(): profile_path = root / 'teke' / 'catalogue' / 'operation_profile_v0.4.json.gz'
+    # wired by wire_config_profile.sh
+    try:
+        import sys as _sys_cfg
+        if str(root / 'teke' / 'src') not in _sys_cfg.path:
+            _sys_cfg.path.insert(0, str(root / 'teke' / 'src'))
+        from config import resolve_profile as _resolve_profile
+        profile_path = _resolve_profile(root)
+    except Exception:
+        profile_path = root / 'ir' / 'build' / 'operation_profile_v0.4.json.gz'
+        if not profile_path.is_file(): profile_path = root / 'teke' / 'catalogue' / 'operation_profile_v0.4.json.gz'
     if not profile_path.is_file(): return {}
     profile = json.loads(__import__('gzip').open(profile_path, 'rt', encoding='utf-8').read())
     aliases = {}
