@@ -80,6 +80,10 @@ mods/**/assets/
 # Temporary and OS files
 # ==================================================
 
+
+*.bak.*
+*.orig
+*.rej
 *.tmp
 *.bak
 .DS_Store
