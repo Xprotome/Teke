@@ -286,3 +286,51 @@ console_event:
     duration_seconds = 3.984000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:52:02+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.235000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:52:29+08:00"
+    command = "ir build-txt vendor/Native build/local_chain_20261223/native_tirb --force"
+    arguments_json = "[\"ir\", \"build-txt\", \"vendor/Native\", \"build/local_chain_20261223/native_tirb\", \"--force\"]"
+    exit_code = 1
+    duration_seconds = 5.531000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:59:00+08:00"
+    command = "config set paths.operation_profile teke/catalogue/operation_profile_v0.4.json.gz"
+    arguments_json = "[\"config\", \"set\", \"paths.operation_profile\", \"teke/catalogue/operation_profile_v0.4.json.gz\"]"
+    exit_code = 0
+    duration_seconds = 0.297000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:59:05+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.266000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T14:59:52+08:00"
+    command = "ir build-txt vendor/Native build/local_chain_20261223/native_tirb --force"
+    arguments_json = "[\"ir\", \"build-txt\", \"vendor/Native\", \"build/local_chain_20261223/native_tirb\", \"--force\"]"
+    exit_code = 1
+    duration_seconds = 5.984000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T15:38:31+08:00"
+    command = "ir build-txt vendor/Native build/local_chain_20261223/native_tirb --force"
+    arguments_json = "[\"ir\", \"build-txt\", \"vendor/Native\", \"build/local_chain_20261223/native_tirb\", \"--force\"]"
+    exit_code = 0
+    duration_seconds = 17.750000
+    python = "Python 3.11.9"
+    output_mode = "full"

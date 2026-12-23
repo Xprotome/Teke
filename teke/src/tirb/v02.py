@@ -52,7 +52,30 @@ class Catalogue:
     def __init__(self, root:Path, syntax_path:Path):
         import openpyxl
 
-        self.cat_path=root/'teke/src/ms/data/operations.json.gz'
+        # cat_path 走候选列表（新权威路径优先）
+        _cat_candidates = []
+        try:
+            import sys as _sys_cfg
+            if str(root / 'teke' / 'src') not in _sys_cfg.path:
+                _sys_cfg.path.insert(0, str(root / 'teke' / 'src'))
+            from config import get_config as _get_config
+            _cfg_cat = _get_config(root, 'paths.catalogue')
+            if _cfg_cat:
+                _cp = Path(_cfg_cat)
+                if not _cp.is_absolute():
+                    _cp = root / _cp
+                _cat_candidates.append(_cp)
+        except Exception:
+            pass
+        _cat_candidates.append(root / 'teke' / 'catalogue' / 'operations.json.gz')
+        _cat_candidates.append(root / 'teke' / 'src' / 'ms' / 'data' / 'operations.json.gz')
+        for _cp in _cat_candidates:
+            if _cp.is_file():
+                self.cat_path = _cp
+                break
+        else:
+            self.cat_path = _cat_candidates[-1]
+        # profile_path 已有 fallback，无需改动
         self.profile_path=root/'ir/build/operation_profile_v0.4.json.gz'
         if not self.profile_path.is_file(): self.profile_path=root/'teke/catalogue/operation_profile_v0.4.json.gz'
         self.cat_raw=self.cat_path.read_bytes(); self.profile_raw=self.profile_path.read_bytes()

@@ -32,7 +32,24 @@ def _catalogue(root=None, syntax_path=None):
         if not profile.is_file(): profile = root / 'teke' / 'catalogue' / 'operation_profile_v0.4.json.gz'
     if not profile.is_file():
         raise TIRBError('operation_profile_v0.4.json.gz not found under ir/build or teke/catalogue')
-    if not (root / 'teke' / 'src' / 'ms' / 'data' / 'operations.json.gz').is_file():
+    # --- TEKE_CATALOGUE_CANDIDATES ---
+    _ops_candidates = []
+    try:
+        import sys as _sys_cfg
+        if str(root / 'teke' / 'src') not in _sys_cfg.path:
+            _sys_cfg.path.insert(0, str(root / 'teke' / 'src'))
+        from config import get_config as _get_config
+        _cfg_cat = _get_config(root, 'paths.catalogue')
+        if _cfg_cat:
+            _cp = Path(_cfg_cat)
+            if not _cp.is_absolute():
+                _cp = root / _cp
+            _ops_candidates.append(_cp)
+    except Exception:
+        pass
+    _ops_candidates.append(root / 'teke' / 'catalogue' / 'operations.json.gz')
+    _ops_candidates.append(root / 'teke' / 'src' / 'ms' / 'data' / 'operations.json.gz')
+    if not any(p.is_file() for p in _ops_candidates):
         raise TIRBError('existing operations.json.gz catalogue not found')
     return Catalogue(root, syntax)
 
