@@ -350,12 +350,71 @@ display_report() {
   local report="$1"
   [[ -f "$report" ]] || return 0
   say "结构化报告：$report"
-  if [[ "$(uname -s)" == Linux* && -f "$ROOT/lib/fst/native/linux-x64/libfstc.so" ]] || [[ "$(uname -s)" == MINGW* || "$(uname -s)" == MSYS* || "$(uname -s)" == CYGWIN* ]] && [[ -f "$ROOT/lib/fst/native/win-x64/fstc.dll" ]]; then
-    "${PY[@]}" "$ROOT/lib/fst/fst_cli.py" json "$report" --pretty
-  else
-    # A successful build must not fail just because the optional native report viewer is not built yet.
-    sed -n '1,240p' "$report"
-  fi
+  "${PY[@]}" - "$ROOT" "$report" "${TEKE_REPORT_FULL:-0}" <<'PY'
+import sys, json
+from pathlib import Path
+
+root = Path(sys.argv[1])
+report_path = Path(sys.argv[2])
+full = sys.argv[3] == "1"
+
+sys.path.insert(0, str(root / "lib" / "fst"))
+try:
+    import fst_api
+    data = json.loads(fst_api.json_text(report_path))
+except Exception:
+    text = report_path.read_text(encoding="utf-8", errors="replace")
+    print(text[:2000])
+    sys.exit(0)
+
+if not isinstance(data, dict):
+    sys.exit(0)
+
+report = data.get("report", data)
+
+def s(v):
+    return json.dumps(str(v), ensure_ascii=False)
+
+def dump(obj, indent=0):
+    lines = []
+    pad = "    " * indent
+    for k, v in obj.items():
+        if isinstance(v, dict):
+            lines.append(f"{pad}{k}:")
+            if v:
+                lines.append(dump(v, indent + 1))
+        elif isinstance(v, list):
+            if not v:
+                lines.append(f"{pad}{k}: []")
+            else:
+                for item in v:
+                    if isinstance(item, dict):
+                        lines.append(f"{pad}item:")
+                        lines.append(dump(item, indent + 1))
+                    else:
+                        lines.append(f"{pad}{s(item)}")
+        elif v is None:
+            lines.append(f"{pad}{k}=null")
+        elif isinstance(v, bool):
+            lines.append(f"{pad}{k}={'true' if v else 'false'}")
+        elif isinstance(v, (int, float)):
+            lines.append(f"{pad}{k}={v}")
+        else:
+            lines.append(f"{pad}{k}={s(v)}")
+    return "\n".join(lines)
+
+if full:
+    print(dump(report))
+else:
+    keep = ("schema", "tool", "status", "started_at", "finished_at",
+            "duration_ms", "exit_code", "summary")
+    filtered = {k: report[k] for k in keep if k in report}
+    if "details" in report and isinstance(report["details"], dict):
+        failures = report["details"].get("failures")
+        if failures:
+            filtered["failures"] = failures
+    print(dump(filtered))
+PY
 }
 
 # === tk config 子命令预路由（由 fix_config_v2.sh 注入）===
@@ -386,9 +445,17 @@ case "${1:-help}" in
     esac
     ;;
   report)
-    [[ $# -eq 2 ]] || die "用法：tk report <report.fst>"
-    REPORT="$(abs_from_root "$2")"; need_file "$REPORT"
-    display_report "$REPORT"
+    _full=""; _path=""
+    for _arg in "$@"; do
+        case "$_arg" in
+            --full) _full="1" ;;
+            report) ;;
+            *) _path="$_arg" ;;
+        esac
+    done
+    [[ -n "$_path" ]] || die "用法：tk report [--full] <report.fst>"
+    REPORT="$(abs_from_root "$_path")"; need_file "$REPORT"
+    TEKE_REPORT_FULL="${_full:-}" display_report "$REPORT"
     ;;
 
   map) show_map ;;

@@ -334,3 +334,43 @@ console_event:
     duration_seconds = 17.750000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T15:56:45+08:00"
+    command = "ir build-mspy vendor/NVsource build/local_chain_20261223/mspy_tirb --force"
+    arguments_json = "[\"ir\", \"build-mspy\", \"vendor/NVsource\", \"build/local_chain_20261223/mspy_tirb\", \"--force\"]"
+    exit_code = 0
+    duration_seconds = 22.484000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T16:05:17+08:00"
+    command = "report build/local_chain_20261223/mspy_tirb/mspy_build_report.fst"
+    arguments_json = "[\"report\", \"build/local_chain_20261223/mspy_tirb/mspy_build_report.fst\"]"
+    exit_code = 0
+    duration_seconds = 0.297000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T16:06:20+08:00"
+    command = "ir tirb-roundtrip build/local_chain_20261223/native_tirb build/local_chain_20261223/native_roundtrip"
+    arguments_json = "[\"ir\", \"tirb-roundtrip\", \"build/local_chain_20261223/native_tirb\", \"build/local_chain_20261223/native_roundtrip\"]"
+    exit_code = 0
+    duration_seconds = 36.235000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T16:06:48+08:00"
+    command = "ir compile build/local_chain_20261223/native_tirb build/local_chain_20261223/native_txt --sidecar-dir vendor/Native"
+    arguments_json = "[\"ir\", \"compile\", \"build/local_chain_20261223/native_tirb\", \"build/local_chain_20261223/native_txt\", \"--sidecar-dir\", \"vendor/Native\"]"
+    exit_code = 0
+    duration_seconds = 6.516000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-23T16:07:01+08:00"
+    command = "ma rebuild build/local_chain_20261223/native_tirb teke/layouts/module_architecture.fst build/local_chain_20261223/native_mateke"
+    arguments_json = "[\"ma\", \"rebuild\", \"build/local_chain_20261223/native_tirb\", \"teke/layouts/module_architecture.fst\", \"build/local_chain_20261223/native_mateke\"]"
+    exit_code = 1
+    duration_seconds = 0.359000
+    python = "Python 3.11.9"
+    output_mode = "full"
