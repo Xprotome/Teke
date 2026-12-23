@@ -54,6 +54,7 @@ class Catalogue:
 
         self.cat_path=root/'teke/src/ms/data/operations.json.gz'
         self.profile_path=root/'ir/build/operation_profile_v0.4.json.gz'
+        if not self.profile_path.is_file(): self.profile_path=root/'teke/catalogue/operation_profile_v0.4.json.gz'
         self.cat_raw=self.cat_path.read_bytes(); self.profile_raw=self.profile_path.read_bytes()
         self.cat=json.loads(gzip.decompress(self.cat_raw))
         self.profile=json.loads(gzip.decompress(self.profile_raw))

@@ -10,6 +10,7 @@ sys.path[:0]=[str(ROOT/'teke'/'src'),str(ROOT/'teke'/'tools'),str(ROOT/'ir'/'src
 import ma_compile
 from ma import fst as ma_fst
 from translate import profiles
+from ir_bridge import load_ir_document
 
 def split_blocks(text,module):
     lines=text.splitlines()
@@ -30,9 +31,14 @@ def main():
     ap.add_argument('--out',type=Path,default=ROOT/'MAteketree')
     args=ap.parse_args()
     fst=ma_fst.read(args.fst)
+    def load_doc(module):
+        tirb_path=args.ir_dir/(module+'.tirb')
+        json_path=args.ir_dir/(module+'.ir.json')
+        source=tirb_path if tirb_path.is_file() else json_path
+        return load_ir_document(source,project_root=ROOT)
     report=[]
     for entry in fst['modules']:
-        module=entry['module']; doc=json.loads((args.ir_dir/(module+'.ir.json')).read_text(encoding='utf-8'))
+        module=entry['module']; doc=load_doc(module)
         profile=profiles.PROFILES[module]
         text=profiles.emit_document(module,doc,ir_dir=args.ir_dir)
         root,blocks=split_blocks(text,module)
@@ -51,7 +57,7 @@ def main():
             target.write_text(root+'\n'+'\n'.join(items)+'\n',encoding='utf-8',newline='\n')
         report.append({'module':module,'records':len(blocks),'files':len(by_path)})
     for definition in fst.get('definitions') or []:
-        module=definition['module']; kind=definition['kind']; doc=json.loads((args.ir_dir/(module+'.ir.json')).read_text(encoding='utf-8'))
+        module=definition['module']; kind=definition['kind']; doc=load_doc(module)
         profile=profiles.PROFILES[module]
         if module=='troops' and kind=='face_keys': txt=profile.emit_face_keys(doc)
         elif module=='sounds' and kind=='sound_samples': txt=profile.emit_sound_samples(doc)

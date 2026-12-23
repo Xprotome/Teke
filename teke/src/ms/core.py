@@ -144,9 +144,8 @@ def to_payload_lists(ir: ModuleIR) -> Dict[str, List[Record]]:
 # --- catalog ---
 """Teke MS operation catalog — thin loader over external data.
 
-The full operator catalog (≈1394 entries) lives in
-``data/operations.json.gz`` to keep this module small and avoid
-embedding a multi-megabyte string in source control / import cost.
+The full operator catalog lives in the single authoritative
+``teke/catalogue/operations.json.gz`` source.
 
 Public API is intentionally stable:
   - OPERATIONS          : dict[str, dict]
@@ -164,7 +163,7 @@ from typing import Any, Dict, Optional
 
 CATALOG_VERSION = "0.1"
 
-_DATA_PATH = Path(__file__).resolve().parent / "data" / "operations.json.gz"
+_DATA_PATH = Path(__file__).resolve().parents[2] / "catalogue" / "operations.json.gz"
 
 
 @lru_cache(maxsize=1)

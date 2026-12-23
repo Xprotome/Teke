@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """TIRB 0.2 storage adapter for Teke / Canonical IR v1."""
 from __future__ import annotations
+from functools import lru_cache
 import json
 from pathlib import Path
 from .v02 import Catalogue, read_file, write_file, compare_json
@@ -19,8 +20,10 @@ def _catalogue(root=None, syntax_path=None):
     syntax = Path(syntax_path).resolve() if syntax_path else root / 'teke' / 'catalogue' / 'Teke_Operation_Syntax.xlsx'
     if not syntax.is_file():
         raise TIRBError('Teke Operation Syntax workbook not found: %s' % syntax)
-    if not (root / 'ir' / 'build' / 'operation_profile_v0.4.json.gz').is_file():
-        raise TIRBError('operation_profile_v0.4.json.gz not found under ir/build')
+    profile = root / 'ir' / 'build' / 'operation_profile_v0.4.json.gz'
+    if not profile.is_file(): profile = root / 'teke' / 'catalogue' / 'operation_profile_v0.4.json.gz'
+    if not profile.is_file():
+        raise TIRBError('operation_profile_v0.4.json.gz not found under ir/build or teke/catalogue')
     if not (root / 'teke' / 'src' / 'ms' / 'data' / 'operations.json.gz').is_file():
         raise TIRBError('existing operations.json.gz catalogue not found')
     return Catalogue(root, syntax)
@@ -34,8 +37,12 @@ def load_document(path, *, root=None, syntax_path=None):
         return json.loads(path.read_text(encoding='utf-8'))
     raise TIRBError('unsupported IR storage extension: %s' % path.suffix)
 
-def save_document(document, path, *, root=None, syntax_path=None, block_records=64):
+def save_document(document, path, *, root=None, syntax_path=None, block_records=64, backend="auto"):
     path = Path(path)
+    if backend not in ("auto", "python", "c"):
+        raise TIRBError("unknown TIRB writer backend: %s" % backend)
+    if backend == "c":
+        raise TIRBError("C11 TIRB writer is not yet connected to the Canonical IR object adapter")
     if path.suffix.lower() == '.tirb':
         cat = _catalogue(root, syntax_path)
         return write_file(document, path, cat, block_records=block_records)
@@ -45,12 +52,54 @@ def save_document(document, path, *, root=None, syntax_path=None, block_records=
         return {'bytes': path.stat().st_size}
     raise TIRBError('unsupported IR storage extension: %s' % path.suffix)
 
+@lru_cache(maxsize=4)
+def _operation_code_map(root=None):
+    root = _project_root(root)
+    profile_path = root / 'ir' / 'build' / 'operation_profile_v0.4.json.gz'
+    if not profile_path.is_file(): profile_path = root / 'teke' / 'catalogue' / 'operation_profile_v0.4.json.gz'
+    if not profile_path.is_file(): return {}
+    profile = json.loads(__import__('gzip').open(profile_path, 'rt', encoding='utf-8').read())
+    aliases = {}
+    for definition in profile.get('operation_definitions', []):
+        code = (definition.get('binding') or {}).get('numeric_code')
+        canonical = definition.get('canonical_name')
+        if code is None or not canonical: continue
+        aliases[canonical] = (int(code), False, False, None)
+        for item in definition.get('intrinsic_modifiers_by_source', []):
+            name = item.get('source_name')
+            mods = item.get('modifiers') or {}
+            if name: aliases[name] = (int(code), bool(mods.get('negated')), bool(mods.get('this_or_next')), item.get('semantic_numeric_code'))
+    return aliases
+
+def _normalize_semantic_value(value, aliases):
+    if isinstance(value, list): return [_normalize_semantic_value(item, aliases) for item in value]
+    if isinstance(value, dict):
+        result = {key: _normalize_semantic_value(item, aliases) for key, item in value.items()}
+        opcode = value.get('opcode')
+        if isinstance(opcode, str) and isinstance(value.get('parameters'), list):
+            parts = opcode.split('|')
+            neg = False; this_or_next = False
+            while len(parts) > 1 and parts[0] in ('neg', 'this_or_next'):
+                flag = parts.pop(0)
+                if flag == 'neg': neg = True
+                else: this_or_next = True
+            info = aliases.get('|'.join(parts))
+            if info is not None:
+                code, intrinsic_neg, intrinsic_ton, semantic_code = info
+                code = int(semantic_code) if semantic_code is not None else code
+                code |= 0x80000000 if (neg or intrinsic_neg) else 0
+                code |= 0x40000000 if (this_or_next or intrinsic_ton) else 0
+                result['opcode'] = 'opcode:%d' % code
+        return result
+    return value
+
 def semantic_projection(document):
-    """Identity + Semantic only; excludes source-specific Preservation and build metadata."""
+    """Identity + semantic payload, normalizing known opcode aliases to numeric identity."""
+    aliases = _operation_code_map()
     return {
         'module_id': document.get('module_id'),
         'records': [
-            {'identity': r.get('identity'), 'semantic': r.get('semantic')}
+            {'identity': r.get('identity'), 'semantic': _normalize_semantic_value(r.get('semantic'), aliases)}
             for r in document.get('records', [])
         ],
     }

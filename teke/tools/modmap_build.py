@@ -9,7 +9,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT/'teke'/'src'), str(ROOT/'teke'/'tools'), str(ROOT/'ir'/'src')]
 from translate import profiles
-from ma import fst
+from ma import layout
 
 class ModMapError(ValueError): pass
 
@@ -267,14 +267,14 @@ def build(args) -> dict:
         if ident.get('name','').startswith('itm_'): ident['name']=ident['name'][4:]
     composed_text=profiles.PROFILES['items'].emit_document(surface_doc, faction_names=profiles.factions('items',args.ir_dir)[0])
     composed_items=args.out/'items_composed.teke'; composed_items.write_text(composed_text,encoding='utf-8')
-    fst_doc=fst.read(args.ma/'module_architecture.fst')
+    fst_doc=layout.read(args.ma/'module_architecture.fst')
     modules_with_mod_routes={m['module'] for m in fst_doc['modules'] if any(r['path'].startswith('mods/') for r in m['records'])}
     composed_route=Path(os.path.relpath(composed_items,args.ma)).as_posix()
     for module in fst_doc['modules']:
         if module['module']=='items':
             for route in module['records']:
                 route['path']=composed_route
-    composed_fst=args.out/'module_architecture.fst'; fst.write(composed_fst,fst_doc)
+    composed_fst=args.out/'module_architecture.fst'; layout.write(composed_fst,fst_doc)
     report={'format':'modmap_build_v1','mods':order,'mod_count':len(mods),'modifications':len(contributions),'contributions':contributions,'generated_items':str(composed_items),'generated_fst':str(composed_fst),'result':'PASS'}
     (args.out/'modmap_build_report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     if args.compile:

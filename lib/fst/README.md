@@ -1,65 +1,110 @@
-# Teke FST 基础设施
+# Teke FST — C11 / GCC implementation
 
-本目录提供项目共用的 FST 方言解析器、转换器和报告写入约定。
+This directory replaces the previous C# / .NET / NativeAOT implementation.
+The parser, serializer, JSON bridge, CLI and shared-library ABI are implemented
+in C11. There is no C# compiler, .NET runtime, NativeAOT or CMD dependency.
 
-## 版本与语法约定
+## Layout
 
-- 写入版本统一为 **FST/1.1.2**；读取端继续接受 `FST/<数字版本>` 头。
-- 注释支持 `//` 与历史 `#`。注释标记必须位于行首或前面有空白，且不在引号内；因此 `https://host/path`、`foo//bar` 不会被截断。
-- `!var`、`pathbase`、Include、匿名映射 `_:`、`item:` 对象数组、标量列表、重复标量键与 fint 规则沿用解析器既有实现。
-- JSON `null` 映射为 FST `null`。
-- `fstc dump` 解析并规范化为 FST/1.1.2；`fstc json` 输出 JSON；`fstc from-json input.json output.fst` 将 JSON 对象写成 FST。
+```text
+lib/fst/
+├── include/fst.h             Public C ABI
+├── src/fst.c                 Parser, DOM, JSON/FST writers, JSON importer, CLI
+├── tests/
+│   ├── abi_smoke.c
+│   ├── test_fst.py
+│   ├── test_python_api.py
+│   └── fixtures...
+├── native/
+│   ├── linux-x64/libfstc.so  Built on Linux
+│   └── win-x64/fstc.dll      Built on Windows/MSYS2 UCRT64
+├── fst_api.py                Python ctypes adapter
+├── fst_cli.py                Python CLI frontend
+└── build.sh                  GCC build and tests
+```
 
-## 构建
+## Build
 
-在 Windows .NET Framework 4.8 开发环境（有 `csc`）或安装 Mono（有 `mcs`）的环境中：
+### Linux x64
 
 ```bash
 bash lib/fst/build.sh
 ```
 
-默认生成 `lib/fst/fstc.exe`。构建需要 `System.Web.Extensions.dll`（用于 JSON 反序列化）。
+Produces `native/linux-x64/libfstc.so` and `native/linux-x64/fstc`.
 
-> `fstc.exe` 是构建产物，不在源码 patch 中伪造或放入空占位文件。当前生成环境没有 `csc`、`mcs`、Mono 或 .NET SDK，因此需要在目标 Windows/MSYS2 环境执行上述构建。
+### Windows x64 — MSYS2 UCRT64 / Git Bash
 
-## `teke.report.v1`
+Install the MinGW-w64 UCRT64 GCC toolchain and Python 3, then run **inside the
+existing Git Bash / UCRT64 shell**:
 
-所有命令级报告采用共同外层结构：
-
-- `schema`: 固定 `teke.report.v1`
-- `tool`: 稳定命令 ID，例如 `ir.build-txt`、`ma.compile`、`mod.delta`
-- `status`: `success` / `failed` / `partial` / `cancelled`
-- `started_at`、`finished_at`：带时区 ISO-8601 时间
-- `duration_ms`、`exit_code`
-- `input`、`output`、`summary`、`details`：按工具定义
-- 重复 `item:`：事件或诊断，建议字段 `level`、`code`、`message`，并可附带模块、记录 ID 等上下文
-- 空列表使用 `field: []`；对象数组除保留的 `item:` 事件数组外，序列化为具名块下的 `entry_000001` 等稳定键，避免 FST 的 `item:` 在同一作用域中合并不同数组
-
-`report_schema.fst` 是字段形状示例；具体工具的 summary/details 字段允许扩展，但不得改变共同外层字段语义。报告与过程日志分离：报告记录一次执行的结构化结果，Console 日志记录执行过程和原始输出。JSON 仅作为兼容调试输出保留，不再作为本次工具报告的权威格式。
-
-## Python 报告写入 API
-
-```python
-from pathlib import Path
-from lib.fst.report import write_report
-
-write_report(
-    Path(output_dir) / "run_report.fst",
-    "ir.build-txt",
-    "success",
-    duration_ms=12000,
-    input={"source": "vendor/Native"},
-    output={"directory": "build/ir/native"},
-    summary={"modules_total": 27, "modules_success": 27},
-)
+```bash
+bash lib/fst/build.sh
 ```
 
-若从工具目录运行，请将项目根目录加入 `sys.path`，然后 `from report import write_report`（将 `lib/fst` 加入路径）。
+Produces `native/win-x64/fstc.dll` and `native/win-x64/fstc.exe`.
+The build script invokes GCC directly. It does not invoke `cmd.exe`, `.bat`,
+PowerShell, or open another terminal.
 
-## Console 接口
+The same script runs the C CLI tests, the C ABI smoke test and the Python
+ctypes integration tests. It uses `-Wall -Wextra -Werror`.
 
-- `tk fst check <file>`：语法检查
-- `tk fst json <file> [--pretty]`：转换为 JSON
-- `tk fst dump <file>`：规范化 FST
-- `tk fst from-json <input.json> <output.fst>`：JSON 转 FST
-- `tk report <report.fst>`：由 Console 解析并展示结构化报告
+## CLI
+
+```bash
+fstc check file.fst [--var name=value] [--pathbase exe|file]
+fstc json file.fst [--var name=value] [--pathbase exe|file] [--pretty]
+fstc dump file.fst [--var name=value] [--pathbase exe|file]
+fstc from-json input.json output.fst
+```
+
+`fst_cli.py` exposes the same commands through `fst_api.py` and the shared
+library. Existing Python calls `check`, `json_text`, `dump`, and `from_json`
+remain available.
+
+## Preserved FST behavior
+
+- Reads `FST/1.x` version headers and writes `FST/1.1.2`.
+- `!indent`, `!var`, `${name}` substitution, command-line variable overrides.
+- `pathbase=exe|file` and `Include`; included values are defaults, local values
+  take precedence, included `item` entries are prepended.
+- Nested blocks, anonymous maps (`_:`), object arrays (`item:`), scalar lists,
+  empty lists (`[]`), repeated scalar keys (promoted to lists).
+- Duplicate block names and duplicate map keys are errors.
+- Boolean aliases, integers, decimal/exponent floats, `d` float suffix, and
+  fixed-point `fint` values (`1f = 1000`, `2.5f = 2500`, up to 3 decimal places).
+- `#` and whitespace-delimited `//` comments outside quoted strings.
+- JSON output and JSON-object-to-FST conversion, including UTF-8 and `\\uXXXX`
+  escapes.
+
+## C ABI
+
+`include/fst.h` exposes ABI version `0x00010000`, document parsing from memory
+or file, DOM accessors, JSON/FST serialization and buffer/document release.
+It also exports the compatibility entry points consumed by the existing
+Python adapter:
+
+- `fstc_check`
+- `fstc_json`
+- `fstc_dump`
+- `fstc_from_json`
+- `fstc_free`
+
+All strings crossing the ABI are UTF-8. Buffers returned by `fstc_*` must be
+released with `fstc_free`; buffers returned by `fst_write_*` use
+`fst_buffer_free`.
+
+## Compatibility notes
+
+The old C# parser's grammar is retained as the target. In particular, a block
+header is `name:`; a bare line such as `console_event` followed by indented
+fields is not a valid FST block. Historical logs using that legacy shape need
+migration to `console_event:` before `fst check` can validate them.
+
+`from-json` requires a JSON object at the root. Arrays must be homogeneous:
+scalar arrays become FST lists; arrays of objects become repeated `item:`
+blocks. Mixed scalar/object arrays are rejected.
+
+The Linux build and tests are exercised in this package. The Windows build
+path is GCC/MinGW-specific and must be run once in the target MSYS2 UCRT64
+installation before replacing the user's existing Windows binaries.

@@ -57,6 +57,7 @@ def _operation_source_aliases():
     root = Path(__file__).resolve().parents[2]
     ir_root = root / "ir" if (root / "ir" / "schemas" / "v1" / "module_registry.json").is_file() else root
     profile_path = ir_root / "build" / "operation_profile_v0.4.json.gz"
+    if not profile_path.is_file(): profile_path = root / "teke" / "catalogue" / "operation_profile_v0.4.json.gz"
     if not profile_path.is_file():
         return {}
     profile = json.loads(gzip.open(profile_path, "rt", encoding="utf-8").read())
@@ -488,11 +489,22 @@ def load_ir_document(path: str | Path, *, project_root: str | Path | None = None
     return document
 
 
-def save_ir_document(document: Dict[str, Any], path: str | Path, *, project_root: str | Path | None = None) -> Dict[str, Any]:
-    """Persist Canonical IR v1 as TIRB 0.2 or compatibility JSON."""
+def save_ir_document(
+    document: Dict[str, Any],
+    path: str | Path,
+    *,
+    project_root: str | Path | None = None,
+    tirb_backend: str = "auto",
+) -> Dict[str, Any]:
+    """Persist Canonical IR v1; TIRB is the preferred binary storage format.
+
+    ``auto`` currently selects the authoritative Python writer. The C11 writer
+    has a lower-level ABI but is not yet wired to the Canonical IR object model;
+    requesting it explicitly therefore fails rather than silently falling back.
+    """
     from tirb.io import save_document
 
-    return save_document(document, path, root=project_root)
+    return save_document(document, path, root=project_root, backend=tirb_backend)
 
 
 __all__ = [

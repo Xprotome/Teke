@@ -119,7 +119,7 @@ def test_invalid_pattern_is_rejected():
 
 def test_all_native_scripts_structure_roundtrip():
     project = Path(__file__).resolve().parents[2]
-    ir_path = project / "ir" / "build" / "txt_to_ir_v1_all" / "scripts.ir.json"
+    ir_path = project / "ir" / "build" / "txt_to_ir_v1_all" / "json_compat" / "scripts.ir.json"
     if not ir_path.exists():
         pytest.skip("Native TXT-origin scripts IR is not present in this checkout")
     data = json.loads(ir_path.read_text(encoding="utf-8"))
@@ -242,7 +242,7 @@ def test_native_game_start_patch_roundtrip_with_real_operand_codec():
     from ir_v1.operands import OperandCodec
     from modpatch.operations import parse_operation_patch_source, apply_operation_patch
 
-    ir_path = project / "ir" / "build" / "txt_to_ir_v1_all" / "scripts.ir.json"
+    ir_path = project / "ir" / "build" / "txt_to_ir_v1_all" / "json_compat" / "scripts.ir.json"
     data = json.loads(ir_path.read_text(encoding="utf-8"))
     record_index = next(i for i, r in enumerate(data["records"]) if r["identity"]["name"] == "game_start")
     record = data["records"][record_index]

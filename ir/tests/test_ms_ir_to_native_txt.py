@@ -3,6 +3,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+import os
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
@@ -16,9 +17,9 @@ class MSIRToNativeTXTTests(unittest.TestCase):
     def setUpClass(cls):
         cls.registry = json.loads((ROOT / 'schemas/v1/module_registry.json').read_text(encoding='utf-8'))
         cls.ms_docs = {p.name[:-8]: json.loads(p.read_text(encoding='utf-8'))
-                       for p in (ROOT / 'build/ms_to_ir_v1_all').glob('*.ir.json')}
+                       for p in (ROOT / 'build/ms_to_ir_v1_all/json_compat').glob('*.ir.json')}
         cls.txt_docs = {p.name[:-8]: json.loads(p.read_text(encoding='utf-8'))
-                        for p in (ROOT / 'build/txt_to_ir_v1_all').glob('*.ir.json')}
+                        for p in (ROOT / 'build/txt_to_ir_v1_all/json_compat').glob('*.ir.json')}
 
     def test_operation_binding_matches_txt_ir(self):
         result = compare_operation_blocks(self.ms_docs, self.txt_docs)
@@ -28,6 +29,7 @@ class MSIRToNativeTXTTests(unittest.TestCase):
         self.assertEqual(result['quick_string_count'], 691)
         self.assertEqual(result['global_variable_slot_count'], 1259)
 
+    @unittest.skipUnless(os.environ.get("TEKE_RUN_SLOW_TESTS") == "1", "full 27-module MS->TXT compile is covered by tk ir compare-source-txt; use tk test --run-slow")
     def test_all_ms_modules_compile_and_only_strings_has_source_delta(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = compile_ms_directory(ROOT / 'build/ms_to_ir_v1_all', tmp)
@@ -37,7 +39,7 @@ class MSIRToNativeTXTTests(unittest.TestCase):
             expected_mismatches = []
             for entry in self.registry['modules']:
                 filename = entry['txt_file']
-                expected = (ROOT / 'recovered/native_inputs' / filename).read_bytes()
+                expected = (ROOT.parent / 'vendor' / 'Native' / filename).read_bytes()
                 actual = (pathlib.Path(tmp) / filename).read_bytes()
                 if expected != actual:
                     expected_mismatches.append(entry['module_id'])

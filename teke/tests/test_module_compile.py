@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "ir" / "src"))
 from module_ir import factions, info_pages, items, parties, party_templates, quests, strings, triggers, troops  # noqa: E402
 from ir_v1.ir_to_txt import compile_document  # noqa: E402
 
-IR_DIR = ROOT / "ir" / "build" / "txt_to_ir_v1_all"
+IR_DIR = ROOT / "ir" / "build" / "txt_to_ir_v1_all" / "json_compat"
 SCHEMA_DIR = str(ROOT / "ir" / "schemas" / "v1")
 NATIVE = ROOT / "vendor" / "Native"
 

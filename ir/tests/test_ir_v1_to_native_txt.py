@@ -24,7 +24,7 @@ class SemanticWriterTests(unittest.TestCase):
         cls.entries = {x['module_id']: x for x in cls.registry['modules']}
 
     def _load(self, module_id):
-        return json.loads((ROOT / 'build/txt_to_ir_v1_all' / (module_id + '.ir.json')).read_text(encoding='utf-8'))
+        return json.loads((ROOT / 'build/txt_to_ir_v1_all' / 'json_compat' / (module_id + '.ir.json')).read_text(encoding='utf-8'))
 
     def test_writer_inventory_covers_all_27_modules(self):
         self.assertEqual(set(SEMANTIC_WRITERS), EXPECTED_MODULES)
@@ -35,7 +35,7 @@ class SemanticWriterTests(unittest.TestCase):
             for module_id in sorted(EXPECTED_MODULES):
                 with self.subTest(module_id=module_id):
                     doc = self._load(module_id)
-                    expected = (ROOT / 'recovered/native_inputs' / self.entries[module_id]['txt_file']).read_bytes()
+                    expected = (ROOT.parent / 'vendor' / 'Native' / self.entries[module_id]['txt_file']).read_bytes()
                     # The compiler must not need the embedded source TXT snapshot.
                     doc.get('preservation', {}).pop('source_bytes_base64', None)
                     output = pathlib.Path(tmp) / self.entries[module_id]['txt_file']
@@ -81,7 +81,7 @@ class SemanticWriterTests(unittest.TestCase):
                     doc.get('preservation', {}).pop('source_bytes_base64', None)
                     out = pathlib.Path(tmp) / self.entries[module_id]['txt_file']
                     compile_document(doc, out)
-                    baseline = (ROOT / 'recovered/native_inputs' / self.entries[module_id]['txt_file']).read_bytes()
+                    baseline = (ROOT.parent / 'vendor' / 'Native' / self.entries[module_id]['txt_file']).read_bytes()
                     self.assertNotEqual(out.read_bytes(), baseline)
 
     def test_invalid_semantic_field_rejected(self):

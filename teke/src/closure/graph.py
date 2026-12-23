@@ -166,14 +166,15 @@ def build_graph(documents: Any, *, fst: Any = None) -> Dict[str, Any]:
 
 
 def load_documents(ir_dir) -> List[Dict[str, Any]]:
-    import json
     from pathlib import Path
 
     base = Path(ir_dir)
-    return [
-        json.loads(path.read_text(encoding="utf-8"))
-        for path in sorted(base.glob("*.ir.json"))
-    ]
+    tirb_files = sorted(base.glob("*.tirb"))
+    if tirb_files:
+        from tirb.io import load_document
+        return [load_document(path) for path in tirb_files]
+    import json
+    return [json.loads(path.read_text(encoding="utf-8")) for path in sorted(base.glob("*.ir.json"))]
 
 
 __all__ = ["node_key", "iter_references", "build_graph", "load_documents"]

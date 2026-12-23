@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 IR_ROOT = ROOT / 'ir' if (ROOT / 'ir' / 'schemas' / 'v1' / 'module_registry.json').is_file() else ROOT
 PROFILE_PATH = IR_ROOT / 'build' / 'operation_profile_v0.4.json.gz'
+if not PROFILE_PATH.is_file(): PROFILE_PATH = IR_ROOT.parent / 'teke' / 'catalogue' / 'operation_profile_v0.4.json.gz'
 TARGET_CONTEXT_PATH = IR_ROOT / 'build' / 'native_target_context_v1.json'
 MS_IR_DIR = IR_ROOT / 'build' / 'ms_to_ir_v1_all'
 
@@ -103,6 +104,9 @@ class NativeBuildContext:
                 continue
             policy = definition.get('processor_policy') or {}
             canonical = definition.get('canonical_name')
+            if canonical:
+                self.opcodes[canonical] = (int(numeric), False, False)
+                self.opcode_canonical[canonical] = canonical
             if policy.get('lhs_operations_member'):
                 self.lhs_operations.add(canonical)
             if policy.get('global_lhs_operations_member'):
@@ -611,7 +615,12 @@ def compile_ms_directory(ir_dir, output_dir, registry_path=None):
     """Compile MS-origin IR documents in Native build order using one shared context."""
     ir_dir = Path(ir_dir)
     output_dir = Path(output_dir)
-    documents = {p.stem.replace('.ir', ''): json.loads(p.read_text(encoding='utf-8')) for p in ir_dir.glob('*.ir.json')}
+    tirb_files = sorted(ir_dir.glob('*.tirb'))
+    if tirb_files:
+        from tirb.io import load_document
+        documents = {p.stem: load_document(p) for p in tirb_files}
+    else:
+        documents = {p.stem.replace('.ir', ''): json.loads(p.read_text(encoding='utf-8')) for p in ir_dir.glob('*.ir.json')}
     context = NativeBuildContext(documents)
     registry = json.loads((registry_path or ROOT / 'schemas' / 'v1' / 'module_registry.json').read_text(encoding='utf-8'))
     entries = {x['module_id']: x for x in registry['modules']}

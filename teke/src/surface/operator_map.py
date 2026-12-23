@@ -16,7 +16,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
-DEFAULT_CSV = Path(__file__).resolve().parents[3] / "operator_map.csv"
+_PROJECT_ROOT = Path(__file__).resolve().parents[3]
+_DEFAULT_CANDIDATES = (_PROJECT_ROOT / "operator_map.csv", _PROJECT_ROOT / "teke" / "catalogue" / "operator_map.csv")
+DEFAULT_CSV = next((candidate for candidate in _DEFAULT_CANDIDATES if candidate.is_file()), _DEFAULT_CANDIDATES[0])
 _TABLE_CACHE: Optional[Dict[str, Dict[str, Any]]] = None
 _PATTERN_CACHE: Optional[List[Tuple[Dict[str, Any], str, List[Tuple[str, Any]]]]] = None
 _INDEX_CACHE: Optional[Dict[str, List[Tuple[Dict[str, Any], str, List[Tuple[str, Any]]]]]] = None

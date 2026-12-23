@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT / "ir" / "src"))
 
 import build_ma_tree  # noqa: E402
 import ma_compile  # noqa: E402
-from ma import fst as ma_fst  # noqa: E402
+from ma import layout as ma_layout  # noqa: E402
 
 
 def _face_context(fst_document, ma_dir):
@@ -42,7 +42,7 @@ def build_from_ir(ma_dir: Path, out_dir: Path, ir_dir: Path) -> dict:
     if out_dir.exists():
         shutil.rmtree(out_dir)
     shutil.copytree(ma_dir, out_dir)
-    fst_document = ma_fst.read(ma_dir / "module_architecture.fst")
+    fst_document = ma_layout.read(ma_dir / "module_architecture.fst")
     definitions = {entry["path"] for entry in fst_document.get("definitions") or []}
     codec = ma_compile.operands.OperandCodec(ir_dir)
     faction_names, _faction_index = ma_compile.items.load_faction_map(ir_dir)
@@ -96,7 +96,7 @@ def reformat(ma_dir: Path, out_dir: Path, *, ir_dir: Path | None = None) -> dict
         shutil.rmtree(out_dir)
     shutil.copytree(ma_dir, out_dir)
     fst_path = ma_dir / "module_architecture.fst"
-    fst_document = ma_fst.read(fst_path)
+    fst_document = ma_layout.read(fst_path)
     definitions = {entry["path"] for entry in fst_document.get("definitions") or []}
     codec = ma_compile.operands.OperandCodec(ROOT / "ir" / "build" / "txt_to_ir_v1_all")
     faction_names, faction_index = ma_compile.items.load_faction_map(

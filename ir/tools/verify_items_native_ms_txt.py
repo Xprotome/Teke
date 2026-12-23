@@ -7,13 +7,16 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 
 from ir_v1.txt_to_ir_v1 import txt_to_ir
 from ir_v1.ms_to_ir_v1 import build_document, decode
 from ir_v1.ms_ir_to_native_txt import NativeBuildContext, normalize_ms_document
 from ir_v1.ir_v1_to_native_txt import compile_document
 
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def _load_json(path):
@@ -57,7 +60,7 @@ def _txt_operation_names_to_codes(document, name_to_code):
 def run():
     registry = _load_json(ROOT / "schemas" / "v1" / "module_registry.json")
     entry = next(item for item in registry["modules"] if item["module_id"] == "items")
-    native_txt = ROOT / "recovered" / "native_inputs" / entry["txt_file"]
+    native_txt = ROOT.parent / "vendor" / "Native" / entry["txt_file"]
 
     txt_document = txt_to_ir(native_txt.parent, "items")
     ms_document = build_document(entry)
@@ -81,13 +84,13 @@ def run():
 
     # Persist the three rebuilt Items IR artifacts so this acceptance slice can
     # be consumed directly by the Teke bridge and inspected independently.
-    (ROOT / "build" / "txt_to_ir_v1_all").mkdir(parents=True, exist_ok=True)
-    (ROOT / "build" / "ms_to_ir_v1_all").mkdir(parents=True, exist_ok=True)
+    (ROOT / "build" / "txt_to_ir_v1_all" / "json_compat").mkdir(parents=True, exist_ok=True)
+    (ROOT / "build" / "ms_to_ir_v1_all" / "json_compat").mkdir(parents=True, exist_ok=True)
     (ROOT / "build" / "ms_to_ir_v1_normalized").mkdir(parents=True, exist_ok=True)
-    (ROOT / "build" / "txt_to_ir_v1_all" / "items.ir.json").write_text(
+    (ROOT / "build" / "txt_to_ir_v1_all" / "json_compat" / "items.ir.json").write_text(
         json.dumps(txt_document, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
-    (ROOT / "build" / "ms_to_ir_v1_all" / "items.ir.json").write_text(
+    (ROOT / "build" / "ms_to_ir_v1_all" / "json_compat" / "items.ir.json").write_text(
         json.dumps(ms_document, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
     (ROOT / "build" / "ms_to_ir_v1_normalized" / "items.ir.json").write_text(
@@ -110,7 +113,10 @@ def run():
     for name, metadata in catalogue.items():
         for raw_code in metadata.get("opcode_csv", []):
             try:
-                name_to_code[name] = int(raw_code)
+                code = int(raw_code)
+                name_to_code[name] = code
+                if metadata.get("teke_name"):
+                    name_to_code[str(metadata["teke_name"])] = code
             except (TypeError, ValueError):
                 pass
     txt_comparable = _txt_operation_names_to_codes(txt_document, name_to_code)
@@ -164,7 +170,7 @@ def run():
         "semantic_equal_records": len(ms_normalized["records"]) - len(mismatches),
         "semantic_mismatch_indices": mismatches,
         "native_txt": {
-            "path": str(native_txt.relative_to(ROOT)),
+            "path": str(native_txt.relative_to(ROOT.parent)),
             "bytes": len(native_bytes),
             "sha256": native_hash,
         },

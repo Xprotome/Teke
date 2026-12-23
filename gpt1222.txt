@@ -1,0 +1,970 @@
+以下按主题归并这份记录，尽量保留全部关键事实、数字、命令、问题、决定和待办；对记录中出现过的判断变化也保留时间线。
+
+---
+
+## 1. 基线与资源
+
+### 1.1 代码基线
+- 当前唯一开发基线：`teke1221.zip`
+- 归档大小：`3,741,289 bytes`
+- SHA-256：`218629a86fac…75a412516`
+- Git 提交：`eb219f7`
+- ZIP 共 691 个归档条目，排除 `.git` 后 241 个文件
+- 项目主要由 `teke/`、`ir/`、`lib/` 三部分组成
+- 已包含：
+  - `teke-console.sh`
+  - `teke-console.fst`
+  - 控制台日志
+- Console 是 v3 的 Bash 命令分发器，不是交互式 Shell。
+- `.git/config` 使用：
+  ```ini
+  [extensions]
+      objectformat = sha256
+  ```
+- 工作区相对唯一提交 `eb219f7` 已有 64 个文件变化、约 15 万行差异；这些差异是 ZIP 中原有的，不能随意 `reset`、清理或覆盖。
+- 历史报告中的 C Composer Core、C Writer Extension、ABC 等成果不能直接视为新基线已有；`teke1221.zip` 中未发现：
+  - `teke/src/composer_core.c`
+  - `teke/src/tirb/cwriter_module.c`
+  - `teke/src/tirb_cwriter`
+  - ABC 实现文件
+- 历史成果只有重新落入该基线并通过 Console 验证后，才算正式恢复。
+- Catalogue 沿用现有 `teke/catalogue/operations.json.gz`、`teke/src/ms/data/operations.json.gz`、`teke/catalogue/operator_map.csv`，不重新从 `header_operations.py` 构造替代目录。
+- 已有关键源码：
+  - `module_ir/operands.py` 只是从 `ir_v1.operands` 转发导入
+  - `module_ir/operations.py` 是模块操作语句主要解析、发射入口
+  - `teke/tools/modcompact.py` 约 679 行
+  - `teke/tools/teke_to_ir.py` 默认输出 TIRB
+  - `teke/tools/ir_to_teke.py` 可读 `.tirb` 和 `.ir.json`
+  - `teke/tools/verify_tirb_teke_roundtrip.py` 已存在
+
+### 1.2 资源缺失与纠正
+初始判断缺少：
+- `ir/build/`
+- `vendor/Native/`
+- `vendor/NVsource/`
+- `ma_reference/warband_native/`
+- `mods/`
+- `_archive/MA_from_NVsource.zip`
+- `.teke` 文件树
+
+后续纠正：
+- 用户上传了 `vendor.zip`。
+- 新资源包中确认有 `vendor/Native/`，包含 36 个文件；也有 `vendor/NVsource/`。
+- `vendor/Native/` 与 `vendor/NVsource/` 都包含完整的 27 模块数据，两边各模块记录总数均为 `12,815`。
+- `ma_reference/warband_native/` 应由 Native 源码经 IR 流程生成，不是必须手工提供的独立基底。
+- MA 路由树同理，应验证能否从 IR 与架构配置重建。
+- 历史包 `Teke_CComposer_MA_Rebuild_2026-12-18.zip` 中确实保存过：
+  - 179 个 `.teke` 文件
+  - 27 个编译后的 Native TXT 文件
+  - 完整 `MAteketree` 目录
+- 历史报告记载 27 模块、12,815 条记录、176 个 `.teke` 文件；归档内实际文件数量与报告统计存在差异，需以归档清点结果为准。
+- 所有验收在独立目录 `teke_acceptance` 中进行，未覆盖原始上传文件，未修改上传 ZIP。
+
+---
+
+## 2. Console、环境与初始测试
+
+### 2.1 通过 Console 执行过的初始命令
+- `help`
+- `doctor`
+- `status`
+- `map`
+- `test`
+- `git status`
+- `git branch`
+- `git log 3`
+- `bash ./teke-console.sh mod compose --help`
+
+### 2.2 环境
+- Python：`3.13.5`
+- `pytest` 可用
+- `fastjsonschema` 可用
+- MA 基底最初缺失
+- MSpy opcode profile 最初缺失
+- 早期记录说 Console Git 识别失败，但后续验证纠正：
+  - `tk git status`、`tk git branch`、`tk git log 3` 均成功
+  - Console 只调用 `git rev-parse --is-inside-work-tree`
+  - 没有自行解析 SHA-1/SHA-256 提交号
+  - 因此“SHA-256 导致仓库识别失败”的假设在这份基线和当前环境中不成立。
+
+### 2.3 初始全量测试
+通过 `bash ./teke-console.sh test`：
+- `81 passed`
+- `100 failed`
+- `32 errors`
+- `1 skipped`
+- 总数约 214 项
+- 运行时间约 `4.28 s`
+
+失败不等于 100 个代码缺陷，主要依赖缺失：
+- `ir/build/txt_to_ir_v1_all/*.ir.json`
+- `vendor/Native/*.txt`
+- `_archive/MA_from_NVsource.zip`
+- 至少一项独立断言失败：
+  - `test_operand_profile.py::test_tag_layout`
+  - 期望 `script_shield_item_set_banner`
+  - 实际 `unresolved script #411`
+- `test_target_architecture.py` 的闭包和 Delta 测试也受缺少 IR 构建数据影响。
+
+### 2.4 Console 报告问题
+- `lib/fst/fstc.exe` 是 Windows PE/.NET 可执行文件。
+- Linux 上执行出现 `Exec format error`，退出码 `126`。
+- 即使核心构建成功，Console 后续调用它展示报告也会导致整条命令看似失败。
+- 给 `fstc.exe` 加执行权限不能让 Linux 执行 Windows 程序。
+- 后来增加动态库方案和回退原始 FST 文本展示；动态库二进制当时尚未构建。
+
+---
+
+## 3. 七项实测结果
+
+### 3.1 第 1 项：Canonical IR → TIRB
+- 已有独立实现：`ir/tools/build_ir_tirb.py`
+- 早期 Console 没有对应命令：
+  - 执行 `tk ir build-tirb ...`
+  - 返回“未知 IR 子命令：build-tirb”
+  - 当时可用子命令：`build`、`build-txt`、`build-mspy`、`compile`
+- 早期验收表标注“重建器完整执行成功，Console 不支持”；按约束未直接绕过 Console 调用脚本。
+- 后续修复后：
+  - TIRB 成为默认持久化 IR。
+  - JSON IR 降为兼容/调试格式。
+  - 默认输出结构：
+    ```text
+    native_txt_tirb_primary/
+    ├── animations.tirb
+    ├── dialogs.tirb
+    ├── factions.tirb
+    ├── items.tirb
+    ├── scripts.tirb
+    ├── ...
+    ├── json_compat/
+    │   ├── animations.ir.json
+    │   ├── dialogs.ir.json
+    │   └── ...
+    └── run_report.fst
+    ```
+  - TIRB Writer 回读验证采用严格文档相等检查，不只是比较记录数量。
+  - TXT-origin 与 MSpy-origin 均完成：
+    - `27/27` 模块
+    - `12,815` 条记录
+    - TIRB 无损回读 `27/27`
+    - TIRB → Teke → TIRB `27/27`
+
+### 3.2 第 2 项：IR/TIRB → MAteketree
+- 首次执行：
+  ```bash
+  bash ./teke-console.sh ma rebuild \
+    build/ir/native_txt_1_171 \
+    teke/layouts/module_architecture.fst \
+    build/MAteketree
+  ```
+- 失败：
+  ```text
+  FileNotFoundError:
+  .../teke_acceptance/operator_map.csv
+  ```
+- 实际资源在 `teke/catalogue/operator_map.csv`，重建器在项目根找 `operator_map.csv`。
+- 在独立验收副本中建立临时兼容链接：
+  ```text
+  operator_map.csv → teke/catalogue/operator_map.csv
+  ```
+  未修改项目源码。
+- 重跑成功：
+  - 27 个模块全部生成
+  - `12,815` 条记录
+  - `176` 个 MA 路由文件
+  - 实际目录有 `178` 个 `.teke` 文件，另有 `run_report.fst`
+  - 约 `4.24 s`
+  - 仍因 Linux 无法执行 Windows 版 `fstc.exe` 在报告展示阶段返回 `126`
+- 后续用 TIRB 输入执行：
+  ```bash
+  tk ma rebuild build/ir/native_txt_tirb_corrected \
+    teke/layouts/module_architecture.fst \
+    build/MAteketree_tirb
+  ```
+  结果：
+  - 27 个模块
+  - `12,815` 条记录
+  - `178` 个 `.teke` 文件
+  - `176` 个路由文件
+- 后续 `tk ma compile` 曾失败：
+  ```text
+  unknown operand token 'psys_torch_fire'
+  ```
+  发生在 `items` 模块操作块解析中。
+- 后续修复后，MA → TXT：
+  - `27/27` 模块编译成功
+  - 语义差异 `0`
+  - `psys_torch_fire` 操作数识别问题已解决
+  - 废弃操作符造成的原始 token 差异不再误判为语义错误。
+
+### 3.3 第 3 项：TIRB → Teke → TIRB
+- 相关工具已存在：
+  - `teke/tools/ir_to_teke.py`
+  - `teke/tools/teke_to_ir.py`
+  - `teke/tools/verify_tirb_teke_roundtrip.py`
+- 验证脚本设计包含：
+  1. 读取 TIRB
+  2. 转换为 Canonical IR
+  3. 发射 Teke
+  4. 重新解析 Teke
+  5. 比较语义
+  6. 再次写入 TIRB
+  7. 再次比较语义
+- 早期 Console 没有 `teke` 或 `tirb` 命令组，因此未执行。
+- 后续修复称已增加 Console 入口，并完成双来源：
+  - TXT-origin：`27/27` 模块
+  - MSpy-origin：`27/27` 模块
+  - 记录数：`12,815`
+  - TIRB → Teke → TIRB 语义往返通过
+- 记录未给出新增 TIRB/Teke 命令的确切命令名。
+
+### 3.4 第 4 项：TIRB → TXT
+- 早期 Console 的 `tk ir compile` 接受 Canonical IR 目录，不是显式 TIRB 输入。
+- 先完成 IR → TXT：
+  ```bash
+  bash ./teke-console.sh ir compile \
+    build/ir/native_txt_1_171 \
+    build/txt/native_txt_1_171
+  ```
+  结果：
+  - `27/27` 模块成功
+  - `0` 失败
+  - 约 `6.63 s`，包含失败的报告展示阶段
+- TXT 回读第一次发现 `dialogs` 缺少必需的 `dialog_states.txt` sidecar；IR 编译器没有一并输出。
+- 补入原始 Native 的 sidecar 后，第二次回读成功：
+  - `27/27` 模块
+  - `12,815` 条记录
+  - 原始 IR 与回读 IR 的 Delta：`0 added`、`0 removed`、`0 changed`
+- 结论：IR → TXT → IR 语义一致。
+- 后续修复 sidecar 输出完整性：
+  - 避免覆盖原始 `actions.txt`
+  - 补齐 `main.bmp`、`map.txt` 等支持文件
+- 后续完成 TIRB → TXT 语义往返：
+  ```bash
+  tk ir compile build/ir/native_txt_tirb_corrected build/txt/from_tirb_final
+  tk ir build-txt build/txt/from_tirb_final build/ir/from_tirb_final_back
+  tk ir compare build/ir/native_txt_tirb_corrected build/ir/from_tirb_final_back
+  ```
+  结果：
+  - `27/27` 模块
+  - `12,815` 条记录
+  - Added：`0`
+  - Removed：`0`
+  - Changed：`0`
+
+### 3.5 第 5 项：Mod Composer
+- 首次空 Mod 目录基础组合：
+  ```bash
+  bash ./teke-console.sh mod compose \
+    --base-ir build/ir/native_txt_1_171 \
+    --base-tree build/MAteketree_retry \
+    --mods-dir build/empty_mods \
+    --ids '' \
+    --out build/compose_empty \
+    --compile \
+    --core-backend python \
+    --tirb-backend python
+  ```
+- 失败：
+  ```text
+  TypeError:
+  save_ir_document() got an unexpected keyword argument 'tirb_backend'
+  ```
+- 根因：
+  - `teke/tools/modcompact.py` 调用：
+    ```python
+    save_ir_document(
+        document,
+        tirb_dir / (module + ".tirb"),
+        project_root=ROOT,
+        tirb_backend=tirb_backend
+    )
+    ```
+  - `teke/src/ir_bridge.py` 实际签名：
+    ```python
+    def save_ir_document(
+        document,
+        path,
+        *,
+        project_root=None,
+        schema_dir=None):
+    ```
+  - 这是明确的源码接口不一致，不是资源或环境问题。
+- 后续修复：
+  - `save_ir_document()` 与 Mod Composer 接口匹配
+  - `base_variables`、`supplement_variables` 为空时错误调用 `Path(None)` 已修复
+  - 输入优先读取 TIRB
+  - 输出以 TIRB 为主，JSON 放入 `json_compat/`
+- 实际测试 Mod：
+  ```teke
+  from native.items.pilgrim_disguise modify:
+      value += 5
+      stats.weight += 0.5
+  ```
+  结果：
+  - Mod 数量：1
+  - 参与输出模块：27
+  - 修改资源：`items.pilgrim_disguise`
+  - 修改字段：`value`、`stats.weight`
+  - 其他记录无变化
+- Closure 生成的 Mod 也成功交给 Composer 组合并编译。
+- 组合器设计说明：不修改基底 MA 或 Teke 文件树，在独立输出目录生成组合结果。
+- 参数包括：`--base-ir`、`--base-tree`、`--mods-dir`、`--ids`、`--out`、`--compile`、`--core-backend`、`--tirb-backend`。
+
+### 3.6 第 6 项：Closure Tracker
+- 第一次目标名 `scripts:script_game_start` 不匹配，只生成空闭包节点。
+- 查验 Canonical IR 后真实记录名是 `game_start`。
+- 正确命令：
+  ```bash
+  bash ./teke-console.sh mod closure \
+    build/ir/native_txt_1_171 \
+    scripts:game_start \
+    mod_game_start_closure \
+    build/mods/game_start_closure \
+    vendor/Native
+  ```
+- 结果：
+  - 依赖图节点：`1,257`
+  - 20 个模块产生 Mod section
+  - `factions` 使用完整模块替换模式
+  - 没有 TXT fallback section
+  - 输出 `manifest.json` 和 `run_report.fst`
+  - 耗时约 `4.11 s`
+- 模块输出记录表（记录中列出）：
+  - animations：11
+  - factions：34
+  - game_menus：14
+  - items：360
+  - parties：132
+  - scripts：120
+  - strings：263
+  - troops：173
+  - 其他 12 个模块合计：168
+  - 合计输出记录：`1,275`
+- 后续 TIRB 输入通过：
+  - 依赖图节点 `1,257`
+  - 输出模块 `20`
+  - 输出记录 `1,275`
+  - 完整模块替换：`factions`
+  - TXT fallback：`0`
+- 仍需验证闭包边界是否正确、是否有漏边或多余依赖。
+
+### 3.7 第 7 项：Delta Mod
+- 构造受控测试副本：只改变 `strings:str_no_string` 的一个语义字段，其余 `12,814` 条记录不变。
+- 将 `text_encoded` 改为 `NO_STRING_TEST_DELTA`。
+- 命令：
+  ```bash
+  bash ./teke-console.sh mod delta \
+    build/ir/native_txt_1_171 \
+    build/ir/native_txt_variant \
+    mod_native_test_delta \
+    build/mods/native_test_delta \
+    vendor/Native
+  ```
+- 结果：
+  - `strings`：`changed 1`
+  - `added 0`
+  - `removed 0`
+  - 输出 `strings.teke`、`manifest.json`、`delta_report.json`、`run_report.fst`
+  - `apply.strings = upsert`
+  - 没有整模块替换，没有 TXT fallback
+  - 耗时约 `2.60 s`
+- 原始 IR 与 TXT 回读 IR 对比得到空差分。
+- 基础功能验收通过，但只验证了单字段变更，不代表已覆盖多模块、删除、复杂结构、跨版本差异。
+- 用户明确要求：Delta Mod 功能暂缓；因为必须先搞好 Mod Composer 的组合、修改语义，才能真正实现 Delta 工具。
+
+---
+
+## 4. 修复后的新增能力与实测
+
+### 4.1 Operation Profile 生成
+- 原依赖：`ir/build/operation_profile_v0.4.json.gz` 不在 ZIP 中。
+- 新增：
+  ```bash
+  tk ir profile-build
+  ```
+- 从以下输入生成 profile：
+  - `operations.json.gz` 目录
+  - NVsource 的 `header_operations.py`
+  - Teke 操作语法表
+- 用源码头文件校验数值绑定。
+- 遇到历史别名：
+  - `party_set_marshal`
+  - NVsource 中为 `party_set_marshall`
+- 生成器会对照同一 opcode 的源码名称识别差异，而不是静默丢弃。
+- 新增：
+  ```bash
+  tk ir context-build vendor/Native
+  ```
+- 结果：
+  - Operation Catalogue 来源条目：`1,394`
+  - Profile 操作定义：`1,054`
+  - 复合别名：`3`
+  - Native 全局变量槽位：`1,259`
+
+### 4.2 MSpy IR 与 TXT IR
+- 命令：
+  ```bash
+  bash ./teke-console.sh ir build-mspy vendor/NVsource build/ir/native_mspy_1_171
+  ```
+- 结果：
+  - `27/27` 模块
+  - `12,815` 条记录
+  - `0` 个未解析操作符
+  - 构建耗时约 `11.36 s`
+- TXT → IR 重新构建：
+  - `27/27` 模块
+  - `12,815` 条记录
+- TXT → IR 链路的具体分阶段耗时当时未给出，需后续实测。
+
+### 4.3 同源 source / txt 的 IR 一致性
+- 新增比较门禁：
+  ```bash
+  tk ir compare-source-txt
+  ```
+- 通过 MS-origin IR → TXT → Canonical IR，与 Native TXT-origin IR 做语义比较。
+- 27 个模块、`12,815` 条记录中：
+  - 26 个模块语义一致
+  - `strings` 模块有两条真实资源差异：
+    - `str_credits_3`：Native TXT 多了 `A. Alperen Akcay`
+    - `str_credits_9`：Native TXT 多了 `Invasion Mode Design` 和 `Invasion Mode Programming` 的署名
+- 这是 NVsource 与 Native TXT 内容不一致，不是解析器错误。
+- 未擅自修改任何一边的数据。
+- 比较时会归一化已知废弃操作符别名，但不会因此改变原始 TIRB 的操作码。
+- 用户要求“同源 source 和 txt 生成的 IR 保证一致”；当前形成比较门禁，但发现两条真实内容差异。
+
+---
+
+## 5. 提供的 MA 片段
+
+记录中提供的是实际重建目录截取，不是手写示例。
+
+文件：`build/MAteketree_tirb/factions.teke`
+
+```teke
+factions:
+    fac_no_faction:
+        name = "No_Faction"
+        flag = 0
+        coherence = 0.9
+        ranks = []
+        color = [170 170 170]
+
+    fac_commoners:
+        name = "Commoners"
+        flag = 0
+        coherence = 0.1
+        relations:
+            fac_outlaws = -0.6
+            fac_player_faction = 0.1
+            fac_mountain_bandits = -0.2
+            fac_forest_bandits = -0.2
+            fac_undeads = -0.7
+        ranks = []
+        color = [170 170 170]
+```
+
+对应 `teke/layouts/module_architecture.fst` 路由：
+
+```text
+module factions
+    factions.teke
+        no_faction
+        commoners
+        outlaws
+        neutral
+        innocents
+        merchants
+        dark_knights
+        culture_1
+        culture_2
+        culture_3
+        culture_4
+        culture_5
+        culture_6
+        player_faction
+        ...
+```
+
+用户要求重点检查：
+1. `factions:` 根节点和记录层级是否符合规范。
+2. `flag`、`coherence`、`relations`、`ranks`、`color` 的字段表达是否符合预期。
+3. FST 路由中的记录顺序是否正确。
+4. 片段是否按 MA FST 路由生成。
+
+---
+
+## 6. Patch 交付与二进制 Patch 错误
+
+### 6.1 已生成 Patch
+- 文件：`teke_fixes.patch`
+- 大小：`156.3 KB`
+- 涉及：`49` 个文件路径，包含新增文件和源码修改
+- SHA-256：
+  ```text
+  56d097659a74617cb1e8d99d6b9ebe6d326544bd4697317b02faaab183fdc751
+  ```
+- 生成基准：相对 `teke1221.zip` 中的项目工作树
+- 不包含：`vendor/Native`、`vendor/NVsource`、测试构建产物
+- 记录称已在干净基线副本完成 `git apply --check` 和实际应用验证。
+- 使用方式：
+  ```bash
+  git apply --check teke_fixes.patch
+  git apply teke_fixes.patch
+  ```
+- 建议保留当前本地工作区，不要为了应用 Patch 执行 `git reset` 或清理。
+- 用户要求修复脚本以“根目录运行的 git patch 文件”交付。
+
+### 6.2 用户报告应用失败
+用户执行：
+```bash
+git apply teke_fixes.patch
+```
+报错：
+```text
+error: cannot apply binary patch to 'teke/catalogue/operation_profile_v0.4.json.gz' without full index line
+error: teke/catalogue/operation_profile_v0.4.json.gz: patch does not apply
+```
+
+记录中的分析：
+- 说明 Git 在应用该二进制差分时没有满足要求的完整索引信息，无法可靠验证或应用旧文件与新文件之间的二进制变更。
+- 具体原因尚不能确定；需检查 Patch 中对应完整 diff 区块、生成 Patch 时的 Git 版本、对象格式和工作树状态。
+- 建议最终不要把自动生成的 Operation Profile 作为不透明二进制差分塞进 Patch。
+- 更好的交付原则：
+  - Patch 包含 Profile 生成器和命令
+  - Profile 生成输入及版本固定
+  - 安装 Patch 后通过 Console 生成 Profile
+  - 生成结果用 SHA-256 与基准记录核对
+- 如果 Profile 必须作为随包固定资源，应使用完整 Git 二进制差分，确保完整索引信息，并在干净副本验证应用。
+- 记录中明确：`teke_fixes.patch` 仍然存在应用问题，不能视为可正常安装；旧下载链接仍指向旧 Patch，不应继续当作最终版本。
+- 当时数据分析功能暂不可用，预计约 21 小时 41 分钟后恢复，只是估计不是保证；因此无法检查二进制差分、重新生成 Patch 或执行基准测试。
+- 该限制说明“不是已经完成的源码修改，也没有生成新的 Patch”。
+
+---
+
+## 7. 架构约束与文件架构说明书
+
+用户补充的架构约束：
+1. 同源一致性：Native TXT 与 NVsource Python 源码分别生成的 IR，必须能逐模块、逐记录、逐字段比较。
+2. TIRB 成为 Canonical IR 默认持久化格式；JSON IR 保留为兼容、调试、迁移格式。
+3. 无损互通：JSON IR ↔ TIRB、TIRB ↔ Teke 要验证完整结构和语义，不能只比较 Identity/Semantic 而忽略 Preservation、操作符修饰符、容器类型和来源信息。
+4. Delta 暂缓。
+5. FST 跨平台化：统一动态库 API，分别提供 Linux Bash 与 Windows BAT 构建入口；不能把 Windows `.exe` 改名为 `.so` 冒充跨平台。
+6. Console 仍应是开发者工具；在其上设计 TUI，再以 TUI 交互模型设计同构 GUI 给普通用户。
+7. Console 新命令或修改命令时，同步修改 help 描述。
+8. Console 主要指令可在 `teke-console.fst` 中配置默认项。
+9. 所有项目代码调用、测试、构建、验证必须经过 `tekeconsole`，不绕过它直接运行底层脚本或模块。
+10. 静态资源清点可以在 Console 外进行；一旦涉及项目代码调用、构建或测试，就走 Console。
+11. 不制造测试数据来制造表面成功，不擅自混入历史交付包源码或构建产物。
+12. 并行开发暂缓，进入以用户本地实测为主导的验证期；先测量，再决定修复、重构和 C 化。
+
+文件架构说明书方案：
+- `README.md`：简短说明项目文件组织原则、架构文档入口、构建方式。
+- `docs/FILE_ARCHITECTURE.md`：正式文件架构说明书。
+- `docs/architecture/`：目录树、依赖关系图、文件生命周期和构建关系。
+- 每种文件定义属性：
+  - 身份：源码、资源、生成产物、缓存、发布文件
+  - 来源：由谁生成、依赖什么输入
+  - 消费者：哪些模块读取
+  - 生命周期：是否持久化、是否可删除、如何重建
+  - 版本：Schema 和数据版本
+  - 校验：哈希、数量、完整性检查
+  - 分发：是否必须随项目发布
+- 初步分类：
+  - 原始资源：`vendor/Native/`、`vendor/NVsource/`
+  - 规范元数据：Operation Catalogue、语法定义
+  - 派生构建数据：Operation Profile、ABC
+  - Canonical IR：`.tirb`
+  - 兼容格式：`.ir.json`
+  - 编译产物：TXT、MAteketree
+  - 临时缓存：Parser Cache、索引
+  - 原生运行库：`.so`、`.dll`
+- 特别区分：
+  - Operation Catalogue：操作符规范元数据来源
+  - Operation Profile：为具体 IR 构建和 Writer 提供的运行时信息
+- Profile 应有明确生成规则、输入哈希和版本；最终放在 `catalogue/`、`build/` 还是运行时资源目录需结合代码实际依赖决定。
+- 用户计划在 Patch 安装后提供实际目录树，助手再标注每个文件功能。
+
+---
+
+## 8. Mod Composer 语义解释
+
+记录中提出需要先解释 `modcompact` 实际支持怎样组合、修改 Mod，再由用户给出目标。
+
+### 8.1 Mod 输入语义
+Mod 不应只是 TXT 文件集合，而应是对基底项目的语义修改。例如：
+
+```teke
+from native.items.pilgrim_disguise modify:
+    value += 5
+    stats.weight += 0.5
+```
+
+表达：
+- 定位基底资源 `items.pilgrim_disguise`
+- 读取原记录
+- 对 `value` 执行加法修改
+- 对 `stats.weight` 执行加法修改
+- 保留没有明确修改的其他字段
+
+这与直接用新记录覆盖原记录不同。
+
+### 8.2 需要区分的修改方式
+| 修改类型 | 含义 | 需要验证的问题 |
+|---|---|---|
+| Add | 新增记录 | 是否允许重名 |
+| Replace | 整体替换 | 未提供字段如何处理 |
+| Modify | 局部修改 | 是否保留其他字段 |
+| Remove | 删除记录 | 被其他记录引用时怎么办 |
+| Append | 追加列表内容 | 是否去重、顺序如何决定 |
+| Merge | 合并结构 | 冲突字段如何处理 |
+| Patch | 按语义锚点修改操作序列 | 如何保证控制流完整 |
+
+Operation 序列示例：
+```text
+try_begin
+    condition_1
+else_try
+    condition_2
+try_end
+```
+如果 Mod 修改其中 Operation，不能当普通列表随意插入或删除；`this_or_next` 链、条件块、分支块都有结构约束。
+
+### 8.3 多 Mod 组合语义
+示例：
+- Base：`value = 100`，`weight = 1.0`
+- Mod A：`value += 20`
+- Mod B：`value *= 2`
+- 结果取决于顺序：
+  - A → B：`value = 240`
+  - B → A：`value = 220`
+
+Composer 必须明确：
+- Mod 执行顺序
+- 同一资源多个修改如何排序
+- 冲突是否报错
+- 是否支持声明依赖
+- 是否支持覆盖和强制覆盖
+- 是否有可重复执行的确定性保证
+
+### 8.4 语义支持矩阵
+建议先从 `modcompact.py` 和相关 Parser、IR 操作接口提取实际支持情况，形成：
+| 功能 | 已实现 | 测试覆盖 | 目标语义 |
+|---|---|---|---|
+| Add | 待源码核对 | 待测 | 待确定 |
+| Replace | 待源码核对 | 待测 | 待确定 |
+| Modify | 有过基础测试记录 | 待补全面测试 | 待确定 |
+| Remove | 待源码核对 | 待测 | 待确定 |
+| Operation Patch | 待源码核对 | 待测 | 待确定 |
+| 多 Mod 顺序 | 待源码核对 | 待测 | 待确定 |
+| 冲突处理 | 待源码核对 | 待测 | 待确定 |
+
+由用户确定目标语义，再据此修改 Composer，而不是让现有实现限制设计目标。
+
+---
+
+## 9. 性能基准与 C 化评审
+
+用户要求实测源码执行速度，判断哪些 Python 片段需要 C 重写；特别指出：
+- MSpy IR `11.36s` 很慢，需要细致测时间花在哪里
+- TXT → IR 链路未给出耗时，需要实测
+- IR → TXT `6.63s` 很慢，实际会反复执行，考虑 C 化重写
+- 参考 NVsource 编译时间及实现方式
+- 重 IO 等也可考虑 C 重实现
+- 将 IR 可行生成数、FST 路由数、Native TXT 体积、哈希等列为基准数值
+- 用实际 `teke1221 + teke_fixes patch` 进行测时、数据录入和 C 化评审
+
+需要建立的基准：
+### 9.1 核心流水线
+A. TXT → IR：
+- 文件读取
+- TXT 解析
+- 类型转换
+- Schema 验证
+- IR 构造
+- 序列化与写盘
+
+B. MSpy → IR：
+- Python 源码读取
+- Python AST / 数据结构解析
+- Operation 解析
+- Operand 解析
+- Profile 查询
+- IR 构造
+- TIRB 写盘
+
+C. IR → TXT：
+- TIRB 读取
+- 反序列化
+- 记录遍历
+- Operation 编码
+- Operand 编码
+- TXT 格式化
+- 文件写盘
+- Sidecar 生成
+
+D. TIRB：
+- 编码与解码速度
+- 压缩与解压速度
+- 单记录与批量操作性能
+- 内存占用
+- 文件大小
+
+### 9.2 NVsource 对照
+同机器、同 Native 数据、同缓存条件比较：
+- NVsource 原始构建耗时
+- Teke TXT → IR 耗时
+- Teke MSpy → IR 耗时
+- Teke IR → TXT 耗时
+不能只比较总时间，还要比较具体处理阶段。需要定位 NVsource 是否采用直接字符串拼接、避免重复解析、预建操作符索引、批量写文件、推迟类型检查、更高效容器遍历等。
+
+### 9.3 C 化候选
+| 候选模块 | 可能收益 | 评审重点 |
+|---|---|---|
+| TXT 字符串解析 | 高 | 状态机、扫描器 |
+| Operand 编解码 | 高 | 大量重复小操作 |
+| Operation 编解码 | 高 | 查表和序列化 |
+| TIRB 编解码 | 高 | 二进制布局、批处理 |
+| TXT 格式化 | 高 | 字符串构建和写盘 |
+| 文件 I/O | 中到高 | 缓冲、批量写入 |
+| Schema 验证 | 待测 | 是否重复验证 |
+| MA 路由 | 待测 | 数据分组与排序 |
+
+初步倾向：
+- 高频、规则明确的字符串扫描和编码优先考虑 C
+- 大量小对象构造与遍历，先看能否减少 Python 层对象创建
+- I/O 优先批量缓冲，未必需要 C
+- Schema 验证若占用很大，再考虑生成专用验证代码
+- C 扩展需考虑 Python 3.13、Windows/Linux、内存所有权和错误传播
+- 不为了加速把整个系统变成难以维护的原生代码
+
+### 9.4 基准档案结构
+```text
+docs/benchmarks/
+├── README.md
+├── baseline.json
+├── datasets/
+│   ├── native_1_171.json
+│   └── mspy_1_171.json
+├── performance/
+│   ├── txt_to_ir.json
+│   ├── mspy_to_ir.json
+│   ├── ir_to_txt.json
+│   └── tirb_codec.json
+└── hashes/
+    └── native_1_171.sha256
+```
+
+第一批指标：
+- Native TXT：文件数、总字节数、SHA-256
+- NVsource：文件数、总字节数、SHA-256
+- Canonical IR：模块数、记录数、总字节数
+- TIRB：文件数、总字节数、SHA-256
+- MAteketree：文件数、路由数、记录数
+- TXT 输出：文件数、总字节数、SHA-256
+- Operation Catalogue：条目数、版本、SHA-256
+- Operation Profile：条目数、版本、SHA-256
+- FST：路由数量、文件数量、SHA-256
+- 编译速度：每阶段耗时、总耗时
+- 内存：峰值 RSS
+- 正确性：语义差分、丢失字段、未解析操作符
+
+哈希区分：
+- Raw SHA-256：实际文件字节
+- Canonical Semantic SHA-256：规范化 IR 文档
+- Dataset Manifest SHA-256：整套输入资源清单
+因为同一语义 IR 可能因 JSON 格式化、文件顺序、压缩参数不同导致字节哈希不同。
+
+测时方法：
+- 冷启动至少 3 次
+- 热启动至少 7 次
+- 记录中位数和 P95
+- 区分解析时间、计算时间、写盘时间
+- 记录峰值内存
+- 每次绑定输入数据哈希和 Git 工作区状态
+- 每次修改 C/Python 实现使用同一套基准数据做前后比较
+
+---
+
+## 10. Console、TUI、GUI 与帮助同步
+
+- Console/CLI：开发、诊断、构建、测试和自动化入口，保留完整能力。
+- TUI：开发者友好的交互层，帮助探索命令、查看状态、执行工作流。
+- GUI：面向普通用户，复用 TUI 验证过的工作流和概念，不必暴露所有开发命令。
+- Console 仍应被视为开发者工具，不需要为了普通用户把本身改造成产品界面。
+- 后续先设计 TUI，再设计同构 GUI。
+
+Console 帮助同步硬规则：
+新增或修改 Console 命令时必须同步处理：
+1. 命令分发逻辑
+2. `help` 输出
+3. 参数说明
+4. `teke-console.fst` 默认参数
+5. 命令自动化测试
+6. 文档示例
+
+建议命令描述只有一个规范来源，例如：
+```text
+command ir build-tirb
+    description "Build TIRB from Canonical IR"
+    input required
+    output required
+    default_backend python
+```
+Help、TUI 读取同一份命令元数据，GUI 将来基于相同工作流定义生成界面。
+
+Console 测试分组建议：
+```text
+tk test all
+tk test ir
+tk test teke
+tk test tirb
+tk test composer
+tk test file teke/tests/test_operand_profile.py
+```
+仍由 Console 调度，不允许开发者绕过 Console 自行执行 pytest。
+
+Console 本身应由集成负责人维护，不要让多个并行工作流同时修改 `teke-console.sh`；但并行开发后来已暂缓。
+
+---
+
+## 11. FST 动态库与跨平台构建
+
+目标：FST 编译为可通用于 Linux 和 Windows 的动态链接库，并将编译入口随包分发。
+
+已加入文件：
+- `Fstc.Native.csproj`
+- `FstNativeApi.cs`
+- `lib/fst/build.sh`
+- `lib/fst/build.bat`
+- `fst_api.py`
+- `fst_cli.py`
+
+方案：
+- .NET 8 NativeAOT
+- 统一 C ABI
+- Linux：`libfstc.so`
+- Windows：`fstc.dll`
+- Console 已增加：
+  ```bash
+  tk fst build
+  ```
+- 报告展示在动态库尚未构建时可回退到原始 FST 文本。
+
+尚未完成：
+- 当前执行环境没有 .NET 8 SDK，未生成或测试 `.so` / `.dll`。
+- 没有伪称已生成二进制。
+- 实际构建需在安装相应 NativeAOT 工具链的机器上完成。
+
+目标结构：
+```text
+lib/fst/
+├── src/
+│   ├── FstNativeApi.cs
+│   └── ...
+├── build.sh
+├── build.bat
+├── build/
+│   ├── linux-x64/
+│   │   └── libfstc.so
+│   └── win-x64/
+│       └── fstc.dll
+└── README.md
+```
+
+两套入口：
+```bash
+./lib/fst/build.sh
+```
+```bat
+lib\fst\build.bat
+```
+
+需验证：
+- FST 文件读取
+- 路由树解析
+- 语法错误定位
+- Unicode
+- 内存释放
+- 多次调用
+- 错误码
+- Python 与 C ABI 的一致性
+
+---
+
+## 12. 测试汇总
+
+初始全量：
+- 81 passed
+- 100 failed
+- 32 errors
+- 1 skipped
+- 约 4.28 s
+- 主要因资源缺失，不是 100 个代码缺陷。
+
+后续 Console 默认 Smoke Tests：
+- Schema、IR 编译、Teke Bridge：`22 passed，6 skipped`
+- Items Bridge / Surface：`23 passed，2 skipped`
+- Subtests：`54 passed`
+- MA FST、Operand、Closure / Delta 基础回归测试单独执行通过。
+- 大型全模块测试被单独标记为慢速测试，可通过：
+  ```bash
+  tk test --all
+  tk test --run-slow
+  ```
+  执行完整测试集合或包含慢速集成测试的集合。
+
+---
+
+## 13. 当前待办与建议顺序
+
+记录末尾建议的工作顺序：
+1. 先修复 Patch 交付
+   - 检查二进制差分
+   - 解决 `operation_profile_v0.4.json.gz` 安装问题
+   - 确保干净副本可以完整应用
+2. 建立文件架构说明书
+   - 确定 Catalogue、Profile、TIRB、JSON、ABC、构建缓存、资源和发布文件关系
+3. 审查 Mod Composer
+   - 从源码提取真实语义支持矩阵
+   - 等用户确认目标语义后再修改
+4. 建立性能基准
+   - TXT → IR、MSpy → IR、IR → TXT、TIRB 编解码分阶段测时
+5. 评审 C 化
+   - 根据热点占比、实现成本和跨平台要求决定
+6. 更新 Console
+   - 保证命令、Help、`teke-console.fst` 和自动化测试同步
+7. 构建 FST 动态库
+   - 分别完成 Linux 与 Windows 构建和运行测试
+
+最终目标：不是一份“能运行的补丁”，而是长期可维护的工程基线：目录有定义、依赖可追溯、构建可复现、性能可比较、语义可验证。
+
+截至记录末尾：
+- 数据分析功能暂不可用，预计约 21 小时 41 分钟后恢复，只是估计。
+- 无法检查 `teke_fixes.patch` 二进制差分、重新生成 Patch 或执行基准测试。
+- 记录明确说该阶段没有对源码作出新的修改。
+- `teke_fixes.patch` 存在用户报告的应用错误，不能视为可正常安装。
+- 旧下载链接仍指向旧 Patch，不应继续当作最终版本。
+- 用户待检查实际重建的 `factions.teke` MA 片段是否语法合规、是否按 MA FST 路由生成。
+- 用户计划在 Patch 安装后提供实际目录树，再标注文件功能。
+
+---
+
+## 14. 关键数字速查
+
+- `teke1221.zip`：3,741,289 bytes；SHA-256 `218629a86fac…75a412516`；Git `eb219f7`
+- 排除 `.git` 后 241 文件；691 归档条目
+- 工作区相对提交：64 文件变化，约 15 万行
+- Native/NVsource：各 27 模块，各 12,815 条记录
+- 初始测试：81 passed / 100 failed / 32 errors / 1 skipped / 约 4.28s
+- Native TXT → IR：27/27，12,815，核心 5.896s
+- MSpy → IR：27/27，12,815，0 未解析，约 11.36s
+- IR → MAteketree：27 模块，12,815 记录，176 路由文件，178 `.teke`，约 4.24s
+- IR → TXT：27/27，约 6.63s；补 sidecar 后回读 27/27、12,815、差分 0
+- TIRB → TXT → IR 比较：Added 0 / Removed 0 / Changed 0
+- MA → TXT：27/27，语义差异 0
+- Closure：1,257 图节点，20 模块，1,275 记录，约 4.11s
+- Delta 单字段：changed 1 / added 0 / removed 0，约 2.60s
+- Operation Catalogue：1,394；Profile：1,054；复合别名：3；Native 全局变量槽位：1,259
+- Patch：156.3 KB，49 文件路径，SHA-256 `56d097659a74617cb1e8d99d6b9ebe6d326544bd4697317b02faaab183fdc751`
+- 后续 Smoke：22 passed/6 skipped；23 passed/2 skipped；54 subtests passed。

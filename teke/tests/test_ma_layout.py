@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""FST v3 record grouping syntax."""
+"""MA layout record grouping syntax."""
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,10 +9,10 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "teke" / "src"))
 
-from ma import fst as ma_fst  # noqa: E402
+from ma import layout as ma_layout  # noqa: E402
 
 
-class MaFstGroupedTests(unittest.TestCase):
+class MaLayoutGroupedTests(unittest.TestCase):
     def test_grouped_and_one_line_records_roundtrip(self):
         document = {
             "format": 3,
@@ -35,12 +35,12 @@ class MaFstGroupedTests(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "module_architecture.fst"
-            ma_fst.write(path, document)
+            ma_layout.write(path, document)
             text = path.read_text(encoding="utf-8")
             self.assertIn("    dialogs/misc.teke\n", text)
             self.assertIn("        a\n", text)
             self.assertIn("    dialogs/start.teke\tc\t3\n", text)
-            self.assertEqual(ma_fst.read(path), document)
+            self.assertEqual(ma_layout.read(path), document)
 
     def test_tab_indented_group_is_accepted(self):
         text = """fst 3
@@ -56,7 +56,7 @@ module dialogs
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "x.fst"
             path.write_text(text, encoding="utf-8")
-            document = ma_fst.read(path)
+            document = ma_layout.read(path)
         self.assertEqual(
             document["modules"][0]["records"],
             [

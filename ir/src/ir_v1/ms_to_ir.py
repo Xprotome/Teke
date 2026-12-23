@@ -16,6 +16,7 @@ CAPTURE_DIR = IR_ROOT / "build" / "ms_source_capture"
 SCHEMA_DIR = IR_ROOT / "schemas" / "v1"
 OUT_DIR = IR_ROOT / "build" / "ms_to_ir_v1_all"
 OP_PROFILE_PATH = IR_ROOT / "build" / "operation_profile_v0.4.json.gz"
+if not OP_PROFILE_PATH.is_file(): OP_PROFILE_PATH = IR_ROOT.parent / "teke" / "catalogue" / "operation_profile_v0.4.json.gz"
 _NEG_BIT = 0x80000000
 _THIS_OR_NEXT_BIT = 0x40000000
 _OP_MASK = 0x3fffffff

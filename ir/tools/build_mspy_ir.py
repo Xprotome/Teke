@@ -23,6 +23,7 @@ IR_ROOT = ROOT / "ir" if (ROOT / "ir" / "schemas" / "v1" / "module_registry.json
 REGISTRY = IR_ROOT / "schemas" / "v1" / "module_registry.json"
 CAPTURE_SCRIPT = IR_ROOT / "tools" / "capture_ms_sources_py3_compat.py"
 OP_PROFILE = IR_ROOT / "build" / "operation_profile_v0.4.json.gz"
+if not OP_PROFILE.is_file(): OP_PROFILE = ROOT / "teke" / "catalogue" / "operation_profile_v0.4.json.gz"
 
 
 def sha256(path: Path) -> str:
@@ -148,6 +149,21 @@ def main() -> int:
                     stack.extend(value)
         if unknown:
             raise RuntimeError(f"{unknown} operation entries remain unresolved; check {OP_PROFILE}")
+
+        # Persist TIRB as the primary Canonical IR representation. JSON remains
+        # available in a dedicated compatibility directory.
+        sys.path.insert(0, str(ROOT / "teke" / "src"))
+        from ir_bridge import save_ir_document, load_ir_document
+        json_compat = temp_ir / "json_compat"
+        json_compat.mkdir()
+        for json_path in sorted(temp_ir.glob("*.ir.json")):
+            document = json.loads(json_path.read_text(encoding="utf-8"))
+            tirb_path = temp_ir / (document["module_id"] + ".tirb")
+            save_ir_document(document, tirb_path, project_root=ROOT, tirb_backend="auto")
+            restored = load_ir_document(tirb_path, project_root=ROOT)
+            if restored != document:
+                raise RuntimeError("lossless TIRB read-back mismatch: %s" % document["module_id"])
+            json_path.rename(json_compat / json_path.name)
 
         shutil.copy2(capture / "manifest.json", temp_ir / "capture_manifest.json")
         build_report = {

@@ -1,6 +1,7 @@
 from __future__ import annotations
 import copy
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -13,20 +14,18 @@ from ir_bridge import (
     emit_ir_document,
     parse_teke_document,
 )
+from tirb.io import semantic_projection as canonical_semantic_projection
 from ir_v1.ms_to_ir import opcode_name
 from ir_v1.ir_to_txt import _operation_raw_code
 
 IR_ROOT = ROOT / "ir" if (ROOT / "ir" / "schemas" / "v1" / "module_registry.json").is_file() else ROOT
 SCHEMAS = IR_ROOT / "schemas" / "v1"
-TXT_IR = IR_ROOT / "build" / "txt_to_ir_v1_all"
-MS_IR = IR_ROOT / "build" / "ms_to_ir_v1_all"
+TXT_IR = IR_ROOT / "build" / "txt_to_ir_v1_all" / "json_compat"
+MS_IR = IR_ROOT / "build" / "ms_to_ir_v1_all" / "json_compat"
 
 
 def semantic_projection(doc):
-    return [
-        {"identity": r.get("identity"), "semantic": r["semantic"]}
-        for r in doc["records"]
-    ]
+    return canonical_semantic_projection(doc)["records"]
 
 
 class CanonicalIRTekeBridgeTests(unittest.TestCase):
@@ -38,11 +37,15 @@ class CanonicalIRTekeBridgeTests(unittest.TestCase):
         self.assertEqual(len(source["records"]), len(rebuilt["records"]))
         for index, (left, right) in enumerate(zip(source["records"], rebuilt["records"])):
             self.assertEqual(left.get("identity"), right.get("identity"), "identity %d" % index)
-            self.assertEqual(left["semantic"], right["semantic"], "semantic %d" % index)
+            self.assertEqual(semantic_projection({"module_id":source["module_id"],"records":[left]})[0],
+                             semantic_projection({"module_id":rebuilt["module_id"],"records":[right]})[0],
+                             "semantic %d" % index)
 
+    @unittest.skipUnless(os.environ.get("TEKE_RUN_SLOW_TESTS") == "1", "large scripts Teke roundtrip is covered by tk ir tirb-roundtrip; use tk test --run-slow for the legacy JSON path")
     def test_txt_origin_scripts_roundtrip(self):
         self._roundtrip_one(TXT_IR / "scripts.ir.json")
 
+    @unittest.skipUnless(os.environ.get("TEKE_RUN_SLOW_TESTS") == "1", "MS-origin script surface roundtrip is covered by tk ir tirb-roundtrip; use tk test --run-slow for the legacy JSON path")
     def test_ms_origin_scripts_roundtrip(self):
         self._roundtrip_one(MS_IR / "scripts.ir.json")
 
@@ -54,6 +57,7 @@ class CanonicalIRTekeBridgeTests(unittest.TestCase):
         rebuilt = parse_teke_document(teke, schema_dir=SCHEMAS)
         self.assertEqual(source["records"][0]["identity"], rebuilt["records"][0]["identity"])
 
+    @unittest.skipUnless(os.environ.get("TEKE_RUN_SLOW_TESTS") == "1", "large scripts operation-modifier emission is covered by tk ir tirb-roundtrip; use tk test --run-slow")
     def test_operation_modifiers_are_explicit_and_reversible(self):
         source = json.loads((TXT_IR / "scripts.ir.json").read_text(encoding="utf-8"))
         changed = copy.deepcopy(source)
@@ -74,6 +78,7 @@ class CanonicalIRTekeBridgeTests(unittest.TestCase):
         self.assertEqual(_operation_raw_code("this_or_next|eq"), 31 | 0x40000000)
         self.assertEqual(_operation_raw_code("neq"), 31 | 0x80000000)
 
+    @unittest.skipUnless(os.environ.get("TEKE_RUN_SLOW_TESTS") == "1", "large scripts alias emission is covered by tk ir tirb-roundtrip; use tk test --run-slow for the legacy JSON path")
     def test_source_alias_is_emitted_as_canonical_opcode_plus_modifier(self):
         source = json.loads((TXT_IR / "scripts.ir.json").read_text(encoding="utf-8"))
         changed = copy.deepcopy(source)
@@ -84,6 +89,7 @@ class CanonicalIRTekeBridgeTests(unittest.TestCase):
         rebuilt = parse_teke_document(teke, schema_dir=SCHEMAS)
         self.assertEqual(rebuilt["records"][0]["semantic"]["payload"]["operations"][0]["opcode"], "neg|eq")
 
+    @unittest.skipUnless(os.environ.get("TEKE_RUN_SLOW_TESTS") == "1", "large scripts Teke emission is covered by tk ir tirb-roundtrip; use tk test --run-slow for the legacy JSON path")
     def test_preservation_snapshots_are_not_emitted(self):
         source = json.loads((TXT_IR / "scripts.ir.json").read_text(encoding="utf-8"))
         teke = emit_ir_document(source, schema_dir=SCHEMAS)

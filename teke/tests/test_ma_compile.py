@@ -29,7 +29,7 @@ from module_ir import (  # noqa: E402
     troops,
 )
 
-IR_DIR = ROOT / "ir" / "build" / "txt_to_ir_v1_all"
+IR_DIR = ROOT / "ir" / "build" / "txt_to_ir_v1_all" / "json_compat"
 NATIVE = ROOT / "vendor" / "Native"
 
 PROFILES = {

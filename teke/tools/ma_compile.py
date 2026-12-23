@@ -127,6 +127,28 @@ def _numeric_lines_equal(actual, expected):
     return len(left) == len(right) and all(_tokens_equal(a, b) for a, b in zip(left, right))
 
 
+
+def _semantic_txt_equal(actual_path: Path, expected_dir: Path, module: str) -> Tuple[bool, Optional[str]]:
+    """Compare two TXT files after parsing them into Canonical IR and normalizing opcode aliases."""
+    import tempfile, shutil
+    from ir_v1.txt_to_ir import txt_to_ir
+    from tirb.io import semantic_projection
+    registry_path = ROOT / "ir" / "schemas" / "v1" / "module_registry.json"
+    registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    entry = next(item for item in registry["modules"] if item["module_id"] == module)
+    try:
+        with tempfile.TemporaryDirectory(prefix="ma_txt_semantic_") as temp:
+            temp_dir = Path(temp)
+            shutil.copy2(actual_path, temp_dir / entry["txt_file"])
+            for sidecar in entry.get("auxiliary_txt_files") or []:
+                source = expected_dir / sidecar
+                if source.is_file(): shutil.copy2(source, temp_dir / sidecar)
+            actual_doc = txt_to_ir(temp_dir, module)
+            expected_doc = txt_to_ir(expected_dir, module)
+            return semantic_projection(actual_doc) == semantic_projection(expected_doc), None
+    except Exception as exc:
+        return False, "%s: %s" % (type(exc).__name__, exc)
+
 def _registry() -> Dict[str, str]:
     path = ROOT / "ir" / "schemas" / "v1" / "module_registry.json"
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -209,6 +231,7 @@ def compile_ma_tree(
     *,
     only: Optional[List[str]] = None,
     fst_path: Optional[Path] = None,
+    ir_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
     from ir_v1.ir_to_txt import compile_document
 
@@ -216,8 +239,9 @@ def compile_ma_tree(
     if fst_path:
         fst = ma_fst.read(fst_path)
 
-    codec = operands.OperandCodec(ROOT / "ir" / "build" / "txt_to_ir_v1_all")
-    _faction_names, faction_index = items.load_faction_map(ROOT / "ir" / "build" / "txt_to_ir_v1_all")
+    resource_ir = Path(ir_dir) if ir_dir is not None else ROOT / "ir" / "build" / "txt_to_ir_v1_all"
+    codec = operands.OperandCodec(resource_ir)
+    _faction_names, faction_index = items.load_faction_map(resource_ir)
     txt_names = _registry()
     results: List[Dict[str, Any]] = []
     selected = [name for name in PROFILES if not only or name in only]
@@ -315,6 +339,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--only", default="", help="comma separated module ids")
     ap.add_argument("--fst", type=Path, help="module_architecture.fst (format 3)")
+    ap.add_argument("--ir-dir", type=Path, help="Canonical IR directory used to resolve packed resource operands")
     ap.add_argument("--against", type=Path, help="Native TXT directory for comparison")
     args = ap.parse_args(argv)
 
@@ -324,6 +349,7 @@ def main(argv=None) -> int:
         args.out,
         only=only,
         fst_path=args.fst,
+        ir_dir=args.ir_dir,
     )
 
     if args.against:
@@ -336,11 +362,12 @@ def main(argv=None) -> int:
             baseline = expected.read_bytes()
             entry["byte_exact"] = actual == baseline
             entry["token_equal"] = _numeric_lines_equal(actual, baseline)
+            entry["semantic_equal"], entry["semantic_compare_error"] = _semantic_txt_equal(Path(entry["out"]), args.against, entry["module"])
 
     sys.path.insert(0, str(ROOT / "lib" / "fst"))
     from report import write_report
     modules = report.get("modules") or []
-    failed = [e for e in modules if not (e.get("byte_exact") or e.get("token_equal") or not args.against)]
+    failed = [e for e in modules if not (e.get("byte_exact") or e.get("token_equal") or e.get("semantic_equal") or not args.against)]
     write_report(args.out / "compile_report.fst", "ma.compile", "failed" if failed else "success",
                  input={"ma_dir": str(args.ma), "fst": str(args.fst) if args.fst else None},
                  output={"directory": str(args.out)},
@@ -348,7 +375,7 @@ def main(argv=None) -> int:
                  details=report, exit_code=1 if failed else 0)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     if args.against:
-        bad = [e for e in report["modules"] if not (e.get("byte_exact") or e.get("token_equal"))]
+        bad = [e for e in report["modules"] if not (e.get("byte_exact") or e.get("token_equal") or e.get("semantic_equal"))]
         return 1 if bad else 0
     return 0
 

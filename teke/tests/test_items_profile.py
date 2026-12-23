@@ -12,9 +12,9 @@ class ItemsProfileTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         build = ROOT / "ir" / "build"
-        cls.txt = json.loads((build / "txt_to_ir_v1_all" / "items.ir.json").read_text(encoding="utf-8"))
+        cls.txt = json.loads((build / "txt_to_ir_v1_all" / "json_compat" / "items.ir.json").read_text(encoding="utf-8"))
         cls.ms = json.loads((build / "ms_to_ir_v1_normalized" / "items.ir.json").read_text(encoding="utf-8"))
-        cls.ms_raw = json.loads((build / "ms_to_ir_v1_all" / "items.ir.json").read_text(encoding="utf-8"))
+        cls.ms_raw = json.loads((build / "ms_to_ir_v1_all" / "json_compat" / "items.ir.json").read_text(encoding="utf-8"))
 
     def test_all_txt_records_emit(self):
         output = emit_document(self.txt)

@@ -109,9 +109,14 @@ def _set_build_index(record: Mapping[str, Any], index: int) -> None:
 
 
 def _load_ir_dir(path: Path) -> Dict[str, Dict[str, Any]]:
+    """Load a Canonical IR directory, preferring TIRB over JSON compatibility files."""
+    from ir_bridge import load_ir_document
     docs = {}
-    for file in sorted(Path(path).glob("*.ir.json")):
-        doc = json.loads(file.read_text(encoding="utf-8"))
+    files = sorted(Path(path).glob("*.tirb"))
+    if not files:
+        files = sorted(Path(path).glob("*.ir.json"))
+    for file in files:
+        doc = load_ir_document(file, project_root=ROOT)
         docs[str(doc.get("module_id"))] = doc
     return docs
 
@@ -351,7 +356,7 @@ def compose(base_ir: Path, base_tree: Optional[Path], mods_dir: Path,
     core = _modcompact_core if core_backend in ("auto", "c") else None
     if core_backend == "c" and core is None:
         raise SystemExit("C Mod Composer core is not built")
-    if tirb_backend not in ("auto", "python", "c"):
+    if tirb_backend not in ("auto", "python"):
         raise ValueError("unknown TIRB Writer backend: %s" % tirb_backend)
     mods_dir = Path(mods_dir)
     if not base_ir.is_dir():
@@ -580,8 +585,9 @@ def compose(base_ir: Path, base_tree: Optional[Path], mods_dir: Path,
                 patches.extend(_apply_resource_patches(module, target, mod_dir, mod_id))
                 merged_counts[module] = len(target["records"])
     # Write composed JSON IR and TIRB, then compile TXT from the same docs.
-    json_dir = out_dir / "ir"
-    tirb_dir = out_dir / "tirb"
+    # Canonical persistent output is TIRB; JSON remains an explicit compatibility copy.
+    tirb_dir = out_dir / "ir"
+    json_dir = out_dir / "json_compat"
     txt_dir = out_dir / "txt"
     for directory in (json_dir, tirb_dir, txt_dir):
         directory.mkdir(parents=True, exist_ok=True)
@@ -616,7 +622,7 @@ def main(argv=None) -> int:
     ap.add_argument("--txe-encoding", "--txt-encoding", dest="txt_encoding", default="utf-8")
     ap.add_argument("--compile", action="store_true")
     ap.add_argument("--core-backend", choices=("auto", "python", "c"), default="auto")
-    ap.add_argument("--tirb-backend", choices=("auto", "python", "c"), default="auto")
+    ap.add_argument("--tirb-backend", choices=("auto", "python"), default="auto")
     ap.add_argument("--support-dir", type=Path, default=ROOT / "vendor" / "Native")
     ap.add_argument("--base-variables", type=Path)
     ap.add_argument("--supplement-variables", type=Path)
@@ -632,8 +638,9 @@ def main(argv=None) -> int:
         ir_to_txt.TARGET_FORMAT["encoding"] = args.txt_encoding
         registry = mc._registry()
         compiled = []
+        from ir_bridge import load_ir_document
         for module in sorted(result["initial_modules"]):
-            document = json.loads((Path(args.out) / "ir" / (module + ".ir.json")).read_text(encoding="utf-8"))
+            document = load_ir_document(Path(args.out) / "ir" / (module + ".tirb"), project_root=ROOT)
             target = Path(args.out) / "txt" / registry[module]
             ir_to_txt.compile_document(document, target)
             compiled.append({"module": module, "file": target.name, "bytes": target.stat().st_size})
@@ -652,8 +659,8 @@ def main(argv=None) -> int:
         result["support_files"] = support_rows
         if result.get("global_names"):
             variables_path = support_out / "variables.txt"
-            base_vars = Path(args.base_variables).read_text(encoding="utf-8-sig").splitlines() if Path(args.base_variables).is_file() else []
-            extra_vars = Path(args.supplement_variables).read_text(encoding="utf-8-sig").splitlines() if Path(args.supplement_variables).is_file() else []
+            base_vars = Path(base_variables).read_text(encoding="utf-8-sig").splitlines() if base_variables and Path(base_variables).is_file() else []
+            extra_vars = Path(supplement_variables).read_text(encoding="utf-8-sig").splitlines() if supplement_variables and Path(supplement_variables).is_file() else []
             merged_vars = list(base_vars)
             for name in extra_vars:
                 if name and name not in merged_vars:

@@ -39,14 +39,14 @@ class TargetArchitectureTests(unittest.TestCase):
         self.assertIn("agent_accelerate", runtime)
 
     def test_closure_graph(self):
-        graph = closure_graph.build_graph(closure_graph.load_documents(ROOT / "ir" / "build" / "txt_to_ir_v1_all"))
+        graph = closure_graph.build_graph(closure_graph.load_documents(ROOT / "ir" / "build" / "txt_to_ir_v1_all" / "json_compat"))
         self.assertTrue(graph["nodes"])
         self.assertTrue(graph["edges"])
         key = graph["edges"][0]["source"]
         self.assertIsInstance(closure_query.references(graph, key), list)
 
     def test_delta_self_diff(self):
-        build = ROOT / "ir" / "build" / "txt_to_ir_v1_all"
+        build = ROOT / "ir" / "build" / "txt_to_ir_v1_all" / "json_compat"
         result = delta_diff.diff_ir_dirs(build, build)
         self.assertEqual(len(result["modules"]), 27)
         for module in result["modules"].values():

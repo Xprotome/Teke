@@ -147,10 +147,15 @@ class OperandCodec:
         module_id, rule = spec
         if not module_id:
             return
-        path = self.ir_dir / ("%s.ir.json" % module_id)
-        if not path.is_file():
+        tirb_path = self.ir_dir / ("%s.tirb" % module_id)
+        json_path = self.ir_dir / ("%s.ir.json" % module_id)
+        if tirb_path.is_file():
+            from tirb.io import load_document
+            document = load_document(tirb_path)
+        elif json_path.is_file():
+            document = json.loads(json_path.read_text(encoding="utf-8"))
+        else:
             return
-        document = json.loads(path.read_text(encoding="utf-8"))
         for record in document.get("records", []):
             identity = record.get("identity")
             if not isinstance(identity, dict):

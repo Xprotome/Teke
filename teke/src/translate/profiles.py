@@ -57,6 +57,10 @@ for _module in (
 
 def load_ir(module: str, ir_dir: Path | str | None = None) -> dict:
     base = Path(ir_dir) if ir_dir is not None else IR_DIR
+    tirb_path = base / ("%s.tirb" % module)
+    if tirb_path.is_file():
+        from tirb.io import load_document
+        return load_document(tirb_path)
     return json.loads((base / ("%s.ir.json" % module)).read_text(encoding="utf-8"))
 
 

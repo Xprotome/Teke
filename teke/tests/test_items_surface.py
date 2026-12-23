@@ -10,18 +10,25 @@ sys.path.insert(0, str(ROOT / "teke" / "src"))
 sys.path.insert(0, str(ROOT / "ir" / "src"))
 
 from module_ir import items, symbols  # noqa: E402
+from tirb.io import semantic_projection  # noqa: E402
 
 BUILD = ROOT / "ir" / "build"
 SCHEMA_DIR = str(ROOT / "ir" / "schemas" / "v1")
 
 
 def _load(path):
-    return json.loads((BUILD / path).read_text(encoding="utf-8"))
+    source = BUILD / path
+    if not source.is_file():
+        parts = Path(path).parts
+        if len(parts) >= 2:
+            compat = BUILD / parts[0] / "json_compat" / Path(*parts[1:])
+            if compat.is_file(): source = compat
+    return json.loads(source.read_text(encoding="utf-8"))
 
 
 class ItemsSymbolDomainTests(unittest.TestCase):
     def test_flag_domain_roundtrips_every_distinct_value(self):
-        doc = _load("txt_to_ir_v1_all/items.ir.json")
+        doc = _load("txt_to_ir_v1_all/json_compat/items.ir.json")
         values = {record["semantic"]["flags"] for record in doc["records"]}
         self.assertGreater(len(values), 100)
         for value in values:
@@ -29,7 +36,7 @@ class ItemsSymbolDomainTests(unittest.TestCase):
             self.assertEqual(symbols.decode_item_flags(tokens), value, tokens)
 
     def test_capability_and_modifier_domains_roundtrip(self):
-        doc = _load("txt_to_ir_v1_all/items.ir.json")
+        doc = _load("txt_to_ir_v1_all/json_compat/items.ir.json")
         for record in doc["records"]:
             semantic = record["semantic"]
             caps = symbols.encode_item_capabilities(semantic["capabilities"])
@@ -62,9 +69,11 @@ class ItemsSurfaceRoundtripTests(unittest.TestCase):
             text, faction_index=self.faction_index, schema_dir=SCHEMA_DIR
         )
         self.assertEqual(len(parsed["records"]), len(document["records"]))
-        for original, rebuilt in zip(document["records"], parsed["records"]):
+        original_semantics = semantic_projection(document)["records"]
+        rebuilt_semantics = semantic_projection(parsed)["records"]
+        for original, rebuilt in zip(original_semantics, rebuilt_semantics):
             self.assertEqual(original["semantic"], rebuilt["semantic"],
-                             original["semantic"]["id"]["name"])
+                             original["identity"])
         return text
 
     def test_txt_origin_620_records(self):
@@ -77,7 +86,7 @@ class ItemsSurfaceRoundtripTests(unittest.TestCase):
         self._roundtrip("ms_to_ir_v1_normalized")
 
     def test_trigger_operands_are_decoded_to_source_symbols(self):
-        document = _load("txt_to_ir_v1_all/items.ir.json")
+        document = _load("txt_to_ir_v1_all/json_compat/items.ir.json")
         text = items.emit_document(document, faction_names=self.faction_names)
         self.assertIn("store_trigger_param_1 agent_no", text)
         self.assertIn(
@@ -88,7 +97,7 @@ class ItemsSurfaceRoundtripTests(unittest.TestCase):
         self.assertIn("interval = -50.0", text)
 
     def test_mesh_flag_sets_use_nested_pipe_delimiters(self):
-        document = _load("txt_to_ir_v1_all/items.ir.json")
+        document = _load("txt_to_ir_v1_all/json_compat/items.ir.json")
         text = items.emit_document(document, faction_names=self.faction_names)
         self.assertIn("[bolt_bag_b |ixmesh_carry imodbit_large_bag|]", text)
         parsed = items.parse_document(text, faction_index=self.faction_index, schema_dir=SCHEMA_DIR)
@@ -103,7 +112,7 @@ class ItemsSurfaceRoundtripTests(unittest.TestCase):
             self.assertEqual(parsed["records"][0]["semantic"]["mesh_variations"][0]["mesh"], "m")
 
     def test_merchandise_factions_are_resolved_symbols(self):
-        document = _load("txt_to_ir_v1_all/items.ir.json")
+        document = _load("txt_to_ir_v1_all/json_compat/items.ir.json")
         text = items.emit_document(document, faction_names=self.faction_names)
         self.assertIn("merchandise_factions:", text)
         self.assertIn("fac_kingdom_6", text)

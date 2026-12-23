@@ -679,10 +679,16 @@ def load_faction_map(ir_dir) -> Tuple[Dict[int, str], Dict[str, int]]:
     """Return (index -> name, name -> index) from a factions IR document."""
     from pathlib import Path
 
-    path = Path(ir_dir) / "factions.ir.json"
-    if not path.is_file():
+    base = Path(ir_dir)
+    tirb_path = base / "factions.tirb"
+    json_path = base / "factions.ir.json"
+    if tirb_path.is_file():
+        from tirb.io import load_document
+        document = load_document(tirb_path)
+    elif json_path.is_file():
+        document = json.loads(json_path.read_text(encoding="utf-8"))
+    else:
         return {}, {}
-    document = json.loads(path.read_text(encoding="utf-8"))
     names: Dict[int, str] = {}
     indexes: Dict[str, int] = {}
     for record in document.get("records", []):

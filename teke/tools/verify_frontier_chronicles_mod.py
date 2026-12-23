@@ -9,10 +9,10 @@ from translate import profiles
 from tirb.io import save_document,load_document
 from tirb.v02 import compare_json
 import ma_compile
-from ma import fst
+from ma import layout
 MOD='teke_frontier_chronicles'; MOD_DIR=ROOT/'mods'/MOD; MA_DIR=ROOT/'MAteketree'; IR_DIR=ROOT/'ir'/'build'/'txt_to_ir_v1_all'; SCHEMA=ROOT/'ir'/'schemas'/'v1'
 modules=['strings','info_pages','quests','items','troops','party_templates','parties','scripts','dialogs','triggers']
-fdoc=fst.read(MA_DIR/'module_architecture.fst')
+fdoc=layout.read(MA_DIR/'module_architecture.fst')
 face_table,sound_samples=ma_compile.load_definitions(fdoc,MA_DIR)
 codec=profiles.operands_profile.OperandCodec(IR_DIR)
 roundtrip=[]

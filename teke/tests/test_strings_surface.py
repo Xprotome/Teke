@@ -23,7 +23,7 @@ NATIVE_TXT = ROOT / "vendor" / "Native" / "strings.txt"
 
 
 def _load():
-    return json.loads((BUILD / "txt_to_ir_v1_all" / "strings.ir.json").read_text(encoding="utf-8"))
+    return json.loads((BUILD / "txt_to_ir_v1_all" / "json_compat" / "strings.ir.json").read_text(encoding="utf-8"))
 
 
 class StringsSurfaceTests(unittest.TestCase):

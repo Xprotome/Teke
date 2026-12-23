@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "ir" / "src"))
 
 from module_ir import factions, info_pages, quests, triggers  # noqa: E402
 
-BUILD = ROOT / "ir" / "build" / "txt_to_ir_v1_all"
+BUILD = ROOT / "ir" / "build" / "txt_to_ir_v1_all" / "json_compat"
 SCHEMA_DIR = str(ROOT / "ir" / "schemas" / "v1")
 
 

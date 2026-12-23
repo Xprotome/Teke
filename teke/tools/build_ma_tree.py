@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "teke" / "src"))
 sys.path.insert(0, str(ROOT / "teke" / "tools"))
 
 import ma_compile  # noqa: E402
-from ma import fst as ma_fst  # noqa: E402
+from ma import layout as ma_layout  # noqa: E402
 
 MODULES = (
     "factions", "info_pages", "items", "parties", "party_templates", "quests",
@@ -106,7 +106,7 @@ def build(zip_path: Path, out_dir: Path, ir_dir: Path) -> Dict[str, object]:
     files: Dict[str, List[str]] = defaultdict(list)
     report = []
     fst: Dict[str, object] = {
-        "format": ma_fst.FORMAT,
+        "format": ma_layout.FORMAT,
         "layout": "warband_native",
         "definitions": [],
         "modules": [],
@@ -172,7 +172,7 @@ def build(zip_path: Path, out_dir: Path, ir_dir: Path) -> Dict[str, object]:
     meta = out_dir / "_meta"
     if meta.is_dir():
         shutil.rmtree(meta)
-    ma_fst.write(out_dir / "module_architecture.fst", fst)
+    ma_layout.write(out_dir / "module_architecture.fst", fst)
     return {
         "out": str(out_dir),
         "modules": report,

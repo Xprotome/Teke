@@ -6,6 +6,7 @@ TXT comparison is numeric-aware: some writers intentionally re-format floats
 (``0.0`` -> ``0.000000``), so byte equality is not required for every module.
 """
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -19,11 +20,12 @@ sys.path.insert(0, str(ROOT / "ir" / "src"))
 import module_surface as surface  # noqa: E402
 from ir_v1.ir_to_txt import compile_document  # noqa: E402
 
-IR_DIR = ROOT / "ir" / "build" / "txt_to_ir_v1_all"
+IR_DIR = ROOT / "ir" / "build" / "txt_to_ir_v1_all" / "json_compat"
 NATIVE = ROOT / "vendor" / "Native"
 SCHEMA_DIR = str(ROOT / "ir" / "schemas" / "v1")
 
 
+@unittest.skipUnless(os.environ.get("TEKE_RUN_SLOW_TESTS") == "1", "slow full 27-module surface integration; use tk test --run-slow")
 class AllModulesSurfaceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

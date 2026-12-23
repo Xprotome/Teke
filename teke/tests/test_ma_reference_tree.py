@@ -19,11 +19,12 @@ sys.path.insert(0, str(ROOT / "ir" / "src"))
 import build_ma_tree  # noqa: E402
 import ma_compile  # noqa: E402
 
-IR_DIR = ROOT / "ir" / "build" / "txt_to_ir_v1_all"
+IR_DIR = ROOT / "ir" / "build" / "txt_to_ir_v1_all" / "json_compat"
 NATIVE = ROOT / "vendor" / "Native"
 ZIP = ROOT / "_archive" / "MA_from_NVsource.zip"
 
 
+@unittest.skipUnless(ZIP.is_file(), "optional MA_from_NVsource reference archive is not installed")
 class ReferenceMATreeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

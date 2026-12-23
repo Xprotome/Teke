@@ -1,59 +1,30 @@
-
 #!/usr/bin/env bash
-set -euo pipefail
-
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-OUT="$HERE/fstc.exe"
-
-# Prefer Mono compiler when available.
-if command -v mcs >/dev/null 2>&1; then
-    mcs -optimize+ -out:"$OUT" \
-        -r:System.Web.Extensions.dll \
-        "$HERE/Program.cs"
-    echo "Built: $OUT"
-    exit 0
+set -Eeuo pipefail
+HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+CC="${CC:-gcc}"
+command -v "$CC" >/dev/null 2>&1 || { printf '[FST] GCC not found: %s\n' "$CC" >&2; exit 127; }
+case "$(uname -s)" in
+  Linux*) RID=linux-x64; SHARED="$HERE/native/$RID/libfstc.so"; CLI="$HERE/native/$RID/fstc" ;;
+  MINGW*|MSYS*|CYGWIN*) RID=win-x64; SHARED="$HERE/native/$RID/fstc.dll"; CLI="$HERE/native/$RID/fstc.exe" ;;
+  *) printf '[FST] Unsupported build host: %s\n' "$(uname -s)" >&2; exit 2 ;;
+esac
+mkdir -p "$HERE/native/$RID"
+COMMON=(-std=c11 -O2 -Wall -Wextra -Werror -I"$HERE/include" "$HERE/src/fst.c" -lm)
+if [[ "$RID" == linux-x64 ]]; then
+  "$CC" -fPIC -shared "${COMMON[@]}" -o "$SHARED"
+else
+  "$CC" -shared "${COMMON[@]}" -Wl,--out-implib,"$HERE/native/$RID/libfstc.dll.a" -o "$SHARED"
 fi
-
-# Native Windows C# compiler.
-CSC=""
-
-if [[ -n "${WINDIR:-}" ]]; then
-    for candidate in \
-        "$WINDIR/Microsoft.NET/Framework64/v4.0.30319/csc.exe" \
-        "$WINDIR/Microsoft.NET/Framework/v4.0.30319/csc.exe"
-    do
-        if [[ -f "$candidate" ]]; then
-            CSC="$candidate"
-            break
-        fi
-    done
-fi
-
-if [[ -n "$CSC" ]]; then
-    OUT_WIN="$(cygpath -w "$OUT")"
-    SOURCE_WIN="$(cygpath -w "$HERE/Program.cs")"
-
-    MSYS_NO_PATHCONV=1 "$CSC" \
-        /nologo \
-        /optimize+ \
-        /target:exe \
-        "/out:$OUT_WIN" \
-        /r:System.Web.Extensions.dll \
-        "$SOURCE_WIN"
-
-    echo "Built: $OUT"
-    exit 0
-fi
-
-if command -v csc >/dev/null 2>&1; then
-    csc -nologo -optimize+ -target:exe \
-        -out:"$OUT" \
-        -r:System.Web.Extensions.dll \
-        "$HERE/Program.cs"
-    echo "Built: $OUT"
-    exit 0
-fi
-
-echo "ERROR: No supported C# compiler found."
-echo "Install Mono (mcs) or .NET Framework C# compiler (csc.exe)."
-exit 1
+"$CC" "${COMMON[@]}" -o "$CLI"
+printf '[FST] Built shared library: %s\n' "$SHARED"
+printf '[FST] Built CLI: %s\n' "$CLI"
+"$CLI" --help >/dev/null
+python3 "$HERE/tests/test_fst.py" "$CLI"
+SMOKE_DIR="$(mktemp -d "${TMPDIR:-/tmp}/fst-abi-smoke.XXXXXX")"
+if [[ "$RID" == win-x64 ]]; then SMOKE="$SMOKE_DIR/abi-smoke.exe"; else SMOKE="$SMOKE_DIR/abi-smoke"; fi
+trap 'rm -rf "$SMOKE_DIR"' EXIT
+"$CC" -std=c11 -Wall -Wextra -Werror -DFST_NO_MAIN -I"$HERE/include" "$HERE/src/fst.c" "$HERE/tests/abi_smoke.c" -lm -o "$SMOKE"
+"$SMOKE"
+rm -rf "$SMOKE_DIR"
+trap - EXIT
+PYTHONPATH="$HERE" python3 "$HERE/tests/test_python_api.py"

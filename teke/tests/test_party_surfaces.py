@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "teke" / "src"))
 
 from module_ir import operands, parties, party_templates  # noqa: E402
 
-IR_DIR = ROOT / "ir" / "build" / "txt_to_ir_v1_all"
+IR_DIR = ROOT / "ir" / "build" / "txt_to_ir_v1_all" / "json_compat"
 SCHEMA_DIR = str(ROOT / "ir" / "schemas" / "v1")
 REF_KEYS = ("party_template", "faction", "ai_target")
 

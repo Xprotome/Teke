@@ -275,6 +275,7 @@ def _write_factions(document):
 @lru_cache(maxsize=1)
 def _operation_profile_name_map():
     profile_path = IR_ROOT / "build" / "operation_profile_v0.4.json.gz"
+    if not profile_path.is_file(): profile_path = IR_ROOT.parent / "teke" / "catalogue" / "operation_profile_v0.4.json.gz"
     if not profile_path.is_file():
         raise IRCompileError("missing authoritative operation_profile_v0.4.json.gz")
     profile = json.loads(gzip.open(profile_path, "rt", encoding="utf-8").read())
@@ -1067,11 +1068,20 @@ def compile_directory(ir_dir, output_dir, *, expected_hashes=None):
     results = []
     for entry in registry["modules"]:
         module_id = entry["module_id"]
-        src = Path(ir_dir) / (module_id + ".ir.json")
+        source_dir = Path(ir_dir)
+        tirb_src = source_dir / (module_id + ".tirb")
+        json_src = source_dir / (module_id + ".ir.json")
+        src = tirb_src if tirb_src.is_file() else json_src
         dst = Path(output_dir) / entry["txt_file"]
-        result = {"module_id": module_id, "status": "failed"}
+        result = {"module_id": module_id, "status": "failed", "input_format": src.suffix.lower()}
         try:
-            doc = json.loads(src.read_text(encoding="utf-8"))
+            if not src.is_file():
+                raise FileNotFoundError("missing .tirb or compatibility .ir.json: %s" % module_id)
+            if src.suffix.lower() == ".tirb":
+                from tirb.io import load_document
+                doc = load_document(src)
+            else:
+                doc = json.loads(src.read_text(encoding="utf-8"))
             expected = expected_hashes.get(module_id)
             result.update(compile_document(
                 doc, dst, expected_sha256=expected

@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT/'teke'/'src'),str(ROOT/'teke'/'tools'),str(ROOT/'ir'/'src')]
 from translate import profiles
-from ma import fst
+from ma import layout
 import ma_compile
 IR_DIR=ROOT/'ir'/'build'/'txt_to_ir_v1_all'
 SCHEMA=ROOT/'ir'/'schemas'/'v1'
@@ -166,7 +166,7 @@ manifest['source_hashes']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for
 (MOD_SRC/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
 # Add one route per new record at the end of each module's global FST order.
-fst_path=ROOT/'MAteketree'/'module_architecture.fst'; fdoc=fst.read(fst_path)
+fst_path=ROOT/'MAteketree'/'module_architecture.fst'; fdoc=layout.read(fst_path)
 for module,records in custom.items():
  target=next((x for x in fdoc['modules'] if x['module']==module),None)
  if target is None: raise RuntimeError('module missing from MA FST: '+module)
@@ -176,7 +176,7 @@ for module,records in custom.items():
   else: key=ma_compile.record_key(module,name)
   route={'path':'mods/%s/%s.teke'%(MOD_ID,module),'id':key,'occurrence':1}
   if route not in target['records']: target['records'].append(route)
-fst.write(fst_path,fdoc)
+layout.write(fst_path,fdoc)
 
 report={'mod_id':MOD_ID,'modules':roundtrip,'module_count':len(roundtrip),'records':sum(x['records'] for x in roundtrip),'source_dir':str(MOD_SRC),'ma_dir':str(MA_MOD),'fst':str(fst_path),'manifest':str(MOD_SRC/'manifest.json')}
 (ROOT/'build'/'frontier_chronicles_mod_build.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')

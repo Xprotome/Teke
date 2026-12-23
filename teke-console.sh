@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Teke 项目控制台 v3 - 面向 Bash / Git 状态 Bash / MSYS2 的安全工作流。
+# Teke 项目控制台 v4.1 - 单文件 Bash 工作流入口。
+# 兼容 Linux Bash、Git Bash / MSYS2；所有项目命令由本文件统一路由。
 set -Eeuo pipefail
 
 CONSOLE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -11,19 +12,113 @@ fi
 ROOT="$(cd -- "$ROOT" && pwd -P)"
 cd "$ROOT"
 
+# 保存用户实际输入的命令，必须在后续路由改写参数之前执行。
+CONSOLE_ORIGINAL_ARGS=("$@")
+CONSOLE_OUTPUT_MODE="full"
+
 if [[ -n "${TEKE_PYTHON:-}" ]]; then
   PY=()
   # TEKE_PYTHON may contain an executable only; arguments belong in TEKE_PYTHON_ARGS.
   read -r -a PY <<< "$TEKE_PYTHON"
   if [[ -n "${TEKE_PYTHON_ARGS:-}" ]]; then read -r -a _PYARGS <<< "$TEKE_PYTHON_ARGS"; PY+=("${_PYARGS[@]}"); fi
-elif command -v python3 >/dev/null 2>&1; then PY=(python3)
-elif command -v python >/dev/null 2>&1; then PY=(python)
-elif command -v py >/dev/null 2>&1; then PY=(py -3)
-else echo "[错误] 未找到 Python 环境 3。请安装 Python 环境 3，或设置 TEKE_PYTHON。" >&2; exit 2
+else
+  # Do not trust command -v alone: on Windows, python3 may resolve to the
+  # Microsoft Store execution alias and fail at runtime. Probe each candidate
+  # by actually starting Python 3 before selecting it.
+  PY=()
+  if command -v python >/dev/null 2>&1 && python -c 'import sys; raise SystemExit(0 if sys.version_info.major == 3 else 1)' >/dev/null 2>&1; then
+    PY=(python)
+  elif command -v python3 >/dev/null 2>&1 && python3 -c 'import sys; raise SystemExit(0 if sys.version_info.major == 3 else 1)' >/dev/null 2>&1; then
+    PY=(python3)
+  elif command -v py >/dev/null 2>&1 && py -3 -c 'import sys; raise SystemExit(0 if sys.version_info.major == 3 else 1)' >/dev/null 2>&1; then
+    PY=(py -3)
+  else
+    echo "[错误] 未找到可正常启动的 Python 3。请安装 Python 3，或设置 TEKE_PYTHON。" >&2
+    exit 2
+  fi
 fi
 
 say() { printf '\n[执行] %s\n' "$*"; }
-trap 'rc=$?; failed_command=$BASH_COMMAND; printf "[错误] 命令执行失败（退出码 %s）。\n[错误] 失败命令：%s\n" "$rc" "$failed_command" >&2; exit "$rc"' ERR
+
+# Console v4.1 lifecycle logger.
+# Keep the original argv before any command-group routing rewrites "$@".
+CONSOLE_LOG="$ROOT/teke-console.log.fst"
+CONSOLE_PYTHON_VERSION="$("${PY[@]}" --version 2>&1 || printf 'unknown')"
+CONSOLE_STARTED_MONO="$("${PY[@]}" -c 'import time; print(time.monotonic())' 2>/dev/null || true)"
+
+_console_err_trap() {
+  local rc=$?
+  local failed_command="${BASH_COMMAND:-unknown}"
+  printf '[错误] 命令执行失败（退出码 %s）。\n[错误] 失败命令：%s\n' "$rc" "$failed_command" >&2
+  return "$rc"
+}
+
+_console_write_event() {
+  local rc=$?
+  # Prevent recursive EXIT handling. Logging is best-effort and must never
+  # replace the command's actual exit status.
+  trap - EXIT
+  trap - ERR
+
+  if ! "${PY[@]}" - \
+    "$CONSOLE_LOG" \
+    "$rc" \
+    "$CONSOLE_STARTED_MONO" \
+    "$CONSOLE_PYTHON_VERSION" \
+    "$CONSOLE_OUTPUT_MODE" \
+    "${CONSOLE_ORIGINAL_ARGS[@]}" <<'PY'
+import json
+import shlex
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+
+log_path = Path(sys.argv[1])
+exit_code = int(sys.argv[2])
+started = sys.argv[3]
+python_version = sys.argv[4]
+output_mode = sys.argv[5]
+args = sys.argv[6:]
+
+try:
+    duration = max(0.0, time.monotonic() - float(started))
+except (TypeError, ValueError):
+    duration = 0.0
+
+timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
+command = shlex.join(args) if args else "help"
+
+def fst_string(value):
+    return json.dumps(str(value), ensure_ascii=False)
+
+event = "\n".join((
+    "console_event:",
+    f"    timestamp = {fst_string(timestamp)}",
+    f"    command = {fst_string(command)}",
+    f"    arguments_json = {fst_string(json.dumps(args, ensure_ascii=False))}",
+    f"    exit_code = {exit_code}",
+    f"    duration_seconds = {duration:.6f}",
+    f"    python = {fst_string(python_version)}",
+    f"    output_mode = {fst_string(output_mode)}",
+    "",
+))
+
+log_path.parent.mkdir(parents=True, exist_ok=True)
+with log_path.open("a", encoding="utf-8", newline="\n") as stream:
+    stream.write(event)
+    stream.flush()
+PY
+  then
+    printf '[警告] Console 日志写入失败：%s\n' "$CONSOLE_LOG" >&2
+  fi
+
+  exit "$rc"
+}
+
+trap '_console_err_trap' ERR
+trap '_console_write_event' EXIT
+
 die() { echo "[错误] $*" >&2; exit 2; }
 need_file() { [[ -f "$1" ]] || die "找不到文件：$1"; }
 need_dir() { [[ -d "$1" ]] || die "找不到目录：$1"; }
@@ -31,7 +126,7 @@ abs_from_root() { case "$1" in /*) printf '%s\n' "$1";; *) printf '%s/%s\n' "$RO
 
 usage() {
 cat <<'HELP'
-Teke 项目控制台 v3
+Teke 项目控制台 v4
 
 用法：
   tk <命令> [参数...]
@@ -42,7 +137,7 @@ Teke 项目控制台 v3
   tk map                          查看项目功能分区与文件归属
   tk status                       查看项目目录和 Git 状态
   tk test                         运行 IR 与 Teke 测试
-  tk fst <check|json|dump|from-json> ...  调用统一 FST 工具
+  tk fst <build|check|json|dump|from-json> ...  使用 GCC 构建或调用 FST C 动态库
   tk report <report.fst>           由 Console 解析并展示结构化报告
 
 IR：
@@ -51,17 +146,31 @@ IR：
   tk ir build-txt <TXT目录> <IR输出目录> [--force]
                                   同上，明确指定 TXT 输入来源
   tk ir build-mspy <NVsource目录> <IR输出目录> [--force]
-                                  从 NVsource Python 数据模块重建 27 个 MS-origin IR 模块（DRsource 暂未接入）
-  tk ir compile <IR目录> <TXT输出目录> [--force]
-                                  将完整的 27 模块 TXT-origin IR 编译为 Native TXT
+                                  从 NVsource Python 数据模块重建 27 个 MS-origin IR 模块（TIRB 主存储，DRsource 暂未接入）
+  tk ir profile-build [--out 文件]
+                                  从现有操作符 Catalogue 构建并交叉核对 opcode profile（默认写入 ir/build）
+  tk ir context-build <Native目录> [--out 文件]
+                                  从 Native variables.txt 冻结全局变量槽位上下文
+  tk ir items-verify
+                                  重建 Items 的 MS/TXT 归一化验收切片
+  tk ir compare <IR目录A> <IR目录B> [--out 报告.json]
+                                  按模块、记录身份和语义字段比较两份 Canonical IR
+  tk ir compare-source-txt <MS IR目录> <TXT IR目录> <输出目录> [--sidecar-dir Native目录]
+                                  将 MS IR 编译为 TXT 后重解析，与 TXT-origin IR 对齐比较
+  tk ir tirb-build <IR目录> <TIRB输出目录> [--backend auto|python]
+                                  将 Canonical IR 持久化为 TIRB，并执行无损回读验证
+  tk ir tirb-roundtrip <TIRB目录> <输出目录> [--backend auto|python]
+                                  执行 TIRB -> Teke -> TIRB 语义往返
+  tk ir compile <IR目录> <TXT输出目录> [--force] [--sidecar-dir 目录]
+                                  优先读取 TIRB（无 TIRB 时兼容 JSON IR），编译 Native TXT
 
 MA：
   tk ma build <MA压缩包.zip> <IR目录> <MA输出目录>
                                   重建 MA 文件树和 module_architecture.fst
   tk ma rebuild <IR目录> <FST文件> <MA输出目录>
                                   使用现有 FST v3 重新生成 MA 文件树
-  tk ma compile <MA目录> <TXT输出目录> [FST文件]
-                                  将 MA 文件树编译为 Native TXT
+  tk ma compile <MA目录> <TXT输出目录> [--fst FST文件] [--ir-dir IR目录] [--against Native目录]
+                                  将 MA 文件树编译为 Native TXT；显式指定 IR 资源索引目录
 
 Mod：
   tk mod compose [modcompact.py 参数...]
@@ -107,6 +216,8 @@ Git 状态：
   - 路径可使用相对项目根目录的路径或绝对路径。
   - 控制台不提供 git reset --hard、git clean -fd 等高风险命令。
   - 外部工具的原始错误仍会保留，便于定位真正原因。
+  - Console 生命周期日志采用追加写入；日志失败不会改变命令退出码。
+  - FST C 库由 lib/fst/build.sh 使用 GCC 构建，不调用 CMD、PowerShell 或 C#。
 HELP
 }
 
@@ -176,8 +287,15 @@ if [[ "${1:-}" == "ir" && $# -ge 2 ]]; then
   case "$sub" in
     build|build-txt) set -- ir-build "$@";;
     build-mspy|build-ms) set -- ir-build-mspy "$@";;
+    profile-build) set -- ir-profile-build "$@";;
+    context-build) set -- ir-context-build "$@";;
+    items-verify) set -- ir-items-verify "$@";;
+    compare) set -- ir-compare "$@";;
+    compare-source-txt) set -- ir-compare-source-txt "$@";;
     compile) set -- ir-compile "$@";;
-    *) die "未知 IR 子命令：$sub（可用：build、build-txt、build-mspy、compile）";;
+    tirb-build) set -- ir-tirb-build "$@";;
+    tirb-roundtrip) set -- ir-tirb-roundtrip "$@";;
+    *) die "未知 IR 子命令：$sub（可用：build、build-txt、build-mspy、profile-build、context-build、items-verify、compare、compare-source-txt、compile、tirb-build、tirb-roundtrip）";;
   esac
 elif [[ "${1:-}" == "ma" && $# -ge 2 ]]; then
   sub="$2"; shift 2
@@ -196,41 +314,50 @@ elif [[ "${1:-}" == "git" && $# -ge 2 ]]; then
 fi
 
 ensure_fstc() {
-  local exe="$ROOT/lib/fst/fstc.exe"
-  if [[ ! -f "$exe" ]]; then
-    [[ -f "$ROOT/lib/fst/build.sh" ]] || die "缺少 FST 构建脚本：$ROOT/lib/fst/build.sh"
-    say "构建统一 FST 工具" >&2
-    bash "$ROOT/lib/fst/build.sh" "$exe" >&2
-  fi
-  [[ -f "$exe" ]] || die "fstc.exe 构建失败：$exe"
-  printf '%s\n' "$exe"
+  local lib
+  case "$(uname -s)" in
+    Linux*) lib="$ROOT/lib/fst/native/linux-x64/libfstc.so" ;;
+    MINGW*|MSYS*|CYGWIN*) lib="$ROOT/lib/fst/native/win-x64/fstc.dll" ;;
+    *) die "当前平台暂未提供 FST C/GCC 目标：$(uname -s)" ;;
+  esac
+  [[ -f "$lib" ]] || die "缺少 FST 动态库：$lib。请运行 bash lib/fst/build.sh。"
+  printf '%s\n' "$lib"
 }
 
 display_report() {
   local report="$1"
   [[ -f "$report" ]] || return 0
-  local fstc
-  fstc="$(ensure_fstc)"
   say "结构化报告：$report"
-  "$fstc" json "$report" --pretty
+  if [[ "$(uname -s)" == Linux* && -f "$ROOT/lib/fst/native/linux-x64/libfstc.so" ]] || [[ "$(uname -s)" == MINGW* || "$(uname -s)" == MSYS* || "$(uname -s)" == CYGWIN* ]] && [[ -f "$ROOT/lib/fst/native/win-x64/fstc.dll" ]]; then
+    "${PY[@]}" "$ROOT/lib/fst/fst_cli.py" json "$report" --pretty
+  else
+    # A successful build must not fail just because the optional native report viewer is not built yet.
+    sed -n '1,240p' "$report"
+  fi
 }
 
 case "${1:-help}" in
   help|-h|--help) usage ;;
   fst)
-    [[ $# -ge 2 ]] || die "用法：tk fst <check|json|dump|from-json> ..."
+    [[ $# -ge 2 ]] || die "用法：tk fst <build|check|json|dump|from-json> ..."
     cmd="$2"; shift 2
-    FSTC="$(ensure_fstc)"
     case "$cmd" in
-      check|json|dump|from-json) "$FSTC" "$cmd" "$@" ;;
-      *) die "未知 FST 子命令：$cmd" ;;
+      build)
+        [[ -f "$ROOT/lib/fst/build.sh" ]] || die "找不到 FST GCC 构建脚本：$ROOT/lib/fst/build.sh"
+        say "使用 GCC 构建 FST C Native 库"
+        bash "$ROOT/lib/fst/build.sh"
+        ;;
+      check|json|dump|from-json)
+        ensure_fstc >/dev/null
+        "${PY[@]}" "$ROOT/lib/fst/fst_cli.py" "$cmd" "$@"
+        ;;
+      *) die "未知 FST 子命令：$cmd";;
     esac
     ;;
   report)
     [[ $# -eq 2 ]] || die "用法：tk report <report.fst>"
     REPORT="$(abs_from_root "$2")"; need_file "$REPORT"
-    FSTC="$(ensure_fstc)"
-    "$FSTC" json "$REPORT" --pretty
+    display_report "$REPORT"
     ;;
 
   map) show_map ;;
@@ -262,7 +389,62 @@ PY
     ;;
   test)
     say "正在运行 IR 与 Teke 测试"
-    "${PY[@]}" -m pytest -q ir/tests teke/tests
+    shift
+    if [[ -d "$ROOT/vendor/Native" && ! -f "$ROOT/ir/build/txt_to_ir_v1_all/scripts.tirb" ]]; then
+      say "默认 TIRB 测试夹具不存在，先从 vendor/Native 构建"
+      bash "$ROOT/teke-console.sh" ir build-txt vendor/Native ir/build/txt_to_ir_v1_all
+    fi
+    if [[ -d "$ROOT/vendor/NVsource" && ! -f "$ROOT/ir/build/ms_to_ir_v1_all/scripts.tirb" ]]; then
+      say "默认 MSpy TIRB 测试夹具不存在，先从 vendor/NVsource 构建"
+      bash "$ROOT/teke-console.sh" ir build-mspy vendor/NVsource ir/build/ms_to_ir_v1_all --force
+    fi
+    if [[ -d "$ROOT/vendor/Native" && -d "$ROOT/vendor/NVsource" && ! -f "$ROOT/ir/build/ms_to_ir_v1_normalized/items.ir.json" ]]; then
+      bash "$ROOT/teke-console.sh" ir items-verify
+    fi
+    export PYTHONPATH="$ROOT/teke/src:$ROOT/ir/src:$ROOT/lib/fst:$ROOT/teke/tools${PYTHONPATH:+:$PYTHONPATH}"
+    RUN_ALL=0; RUN_EXTENDED=0
+    if [[ "${1:-}" == "--run-slow" ]]; then export TEKE_RUN_SLOW_TESTS=1; RUN_ALL=1; shift
+    elif [[ "${1:-}" == "--all" ]]; then RUN_ALL=1; shift
+    elif [[ "${1:-}" == "--extended" ]]; then RUN_EXTENDED=1; shift
+    fi
+    if [[ $# -gt 0 ]]; then
+      "${PY[@]}" -m pytest "$@"
+    elif [[ "$RUN_ALL" == "1" ]]; then
+      mapfile -t TEST_FILES < <(find "$ROOT/ir/tests" "$ROOT/teke/tests" -maxdepth 1 -type f -name 'test_*.py' | sort)
+      index=0; total=${#TEST_FILES[@]}
+      for test_file in "${TEST_FILES[@]}"; do
+        index=$((index + 1))
+        say "[$index/$total] ${test_file#$ROOT/}"
+        "${PY[@]}" -m pytest -q "$test_file" || die "测试文件失败：${test_file#$ROOT/}"
+      done
+    else
+      SMOKE_GROUP_A=(
+        "$ROOT/ir/tests/test_ir_v1_schema_contract.py"
+        "$ROOT/ir/tests/test_ir_v1_to_native_txt.py"
+        "$ROOT/ir/tests/test_items_mesh_whitespace_normalization.py"
+        "$ROOT/ir/tests/test_ms_ir_to_native_txt.py"
+        "$ROOT/ir/tests/test_txt_to_ir_v1_strict.py"
+        "$ROOT/teke/tests/test_ir_bridge.py"
+      )
+      SMOKE_GROUP_B1=(
+        "$ROOT/teke/tests/test_items_ir_bridge.py"
+        "$ROOT/teke/tests/test_items_profile.py"
+        "$ROOT/teke/tests/test_items_surface.py"
+      )
+      SMOKE_GROUP_B2=(
+        "$ROOT/teke/tests/test_ma_fst.py"
+        "$ROOT/teke/tests/test_operand_profile.py"
+        "$ROOT/teke/tests/test_target_architecture.py"
+      )
+      say "Smoke group A/3: schema、IR 编译器、严格 TXT reader、Teke bridge"
+      "${PY[@]}" -m pytest -q "${SMOKE_GROUP_A[@]}" || die "Smoke group A failed"
+      say "Smoke group B1/3: Items bridge 与 Items surface"
+      "${PY[@]}" -m pytest -q "${SMOKE_GROUP_B1[@]}" || die "Smoke group B1 failed"
+      if [[ "$RUN_EXTENDED" == "1" ]]; then
+        say "Extended group: MA FST、Operand、Closure/Delta 基础回归"
+        "${PY[@]}" -m pytest -q "${SMOKE_GROUP_B2[@]}" || die "Extended smoke group failed"
+      fi
+    fi
     ;;
   ir-build)
     [[ $# -ge 3 ]] || die "用法：tk ir build <TXT目录> <IR输出目录> [--force]"
@@ -275,7 +457,7 @@ import json, os, shutil, sys, tempfile, time
 from pathlib import Path
 root, src, out, force = map(str, sys.argv[1:])
 root, src, out = Path(root), Path(src), Path(out)
-sys.path[:0] = [str(root/'ir'/'src'), str(root/'lib'/'fst')]
+sys.path[:0] = [str(root/'teke'/'src'), str(root/'ir'/'src'), str(root/'lib'/'fst')]
 from report import write_report
 from ir_v1.txt_to_ir import txt_to_ir
 registry = json.loads((root/'ir'/'schemas'/'v1'/'module_registry.json').read_text(encoding='utf-8'))
@@ -299,9 +481,24 @@ try:
         except Exception as exc:
             failures.append({'module_id':module, 'error':f'{type(exc).__name__}: {exc}'})
             print('失败', module, failures[-1]['error'], flush=True)
+    # TIRB is the primary persisted Canonical IR format. JSON is retained only
+    # under json_compat/ for debugging and migration.
+    from ir_bridge import save_ir_document
+    json_compat = tmp/'json_compat'
+    json_compat.mkdir()
+    for row in rows:
+        module = row['module_id']
+        json_path = tmp/(module+'.ir.json')
+        document = json.loads(json_path.read_text(encoding='utf-8'))
+        tirb_path = tmp/(module+'.tirb')
+        save_ir_document(document, tirb_path, project_root=root, tirb_backend='auto')
+        json_path.rename(json_compat/json_path.name)
+        row['json_compat'] = 'json_compat/'+json_path.name
+        row['tirb_file'] = tirb_path.name
+        row['tirb_bytes'] = tirb_path.stat().st_size
     elapsed = time.time()-start
     summary = {'modules_total':len(registry['modules']), 'modules_success':len(rows), 'modules_failed':len(failures),
-               'records_total':sum(x['records'] for x in rows), 'elapsed_seconds':round(elapsed,3)}
+               'tirb_modules':len(rows), 'records_total':sum(x['records'] for x in rows), 'elapsed_seconds':round(elapsed,3)}
     write_report(tmp/'run_report.fst', 'ir.build-txt', 'failed' if failures or len(rows) != len(registry['modules']) else 'success',
                  duration_ms=int(elapsed*1000), input={'source_dir':str(src)}, output={'directory':str(out)},
                  summary=summary, details={'modules':rows, 'failures':failures}, exit_code=1 if failures or len(rows) != len(registry['modules']) else 0)
@@ -331,22 +528,86 @@ PY
     "${PY[@]}" "${ARGS[@]}"
     display_report "$OUT/mspy_build_report.fst"
     ;;
+  ir-profile-build)
+    shift
+    say "根据现有 Operation Catalogue 与 NVsource header_operations.py 构建 opcode profile"
+    "${PY[@]}" "$ROOT/ir/tools/build_operation_profile.py" "$@"
+    ;;
+  ir-items-verify)
+    shift
+    say "重建 Items MS/TXT 归一化验收切片"
+    "${PY[@]}" "$ROOT/ir/tools/verify_items_native_ms_txt.py"
+    ;;
+  ir-context-build)
+    [[ $# -ge 2 ]] || die "用法：tk ir context-build <Native目录> [--out 文件]"
+    SRC="$(abs_from_root "$2")"; shift 2; need_dir "$SRC"
+    say "从 Native variables.txt 建立全局变量槽位上下文"
+    "${PY[@]}" "$ROOT/ir/tools/build_native_target_context.py" "$SRC" "$@"
+    ;;
+  ir-compare)
+    [[ $# -ge 3 ]] || die "用法：tk ir compare <IR目录A> <IR目录B> [--out 报告.json]"
+    LEFT="$(abs_from_root "$2")"; RIGHT="$(abs_from_root "$3")"; shift 3
+    need_dir "$LEFT"; need_dir "$RIGHT"
+    say "比较两份 Canonical IR 的记录身份与语义"
+    "${PY[@]}" "$ROOT/teke/tools/compare_ir_dirs.py" "$LEFT" "$RIGHT" "$@"
+    ;;
+  ir-compare-source-txt)
+    [[ $# -ge 4 ]] || die "用法：tk ir compare-source-txt <MS IR目录> <TXT IR目录> <输出目录> [--sidecar-dir Native目录]"
+    SOURCE_IR="$(abs_from_root "$2")"; TXT_IR="$(abs_from_root "$3")"; OUT="$(abs_from_root "$4")"; shift 4
+    need_dir "$SOURCE_IR"; need_dir "$TXT_IR"; [[ ! -e "$OUT" ]] || die "输出目录已存在：$OUT"
+    ARGS=("$SOURCE_IR" "$TXT_IR" "$OUT")
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --sidecar-dir) [[ $# -ge 2 ]] || die "--sidecar-dir 缺少目录"; ARGS+=(--sidecar-dir "$(abs_from_root "$2")"); shift 2;;
+        --only) [[ $# -ge 2 ]] || die "--only 缺少模块名"; ARGS+=(--only "$2"); shift 2;;
+        *) die "未知参数：$1";;
+      esac
+    done
+    say "将 MS-origin IR 归一化编译为 TXT，再与 TXT-origin IR 比较"
+    "${PY[@]}" "$ROOT/teke/tools/compare_source_txt_ir.py" "${ARGS[@]}"
+    display_report "$OUT/run_report.fst"
+    ;;
+  ir-tirb-build)
+    [[ $# -ge 3 ]] || die "用法：tk ir tirb-build <IR目录> <TIRB输出目录> [--backend auto|python]"
+    IR="$(abs_from_root "$2")"; OUT="$(abs_from_root "$3")"; shift 3
+    need_dir "$IR"; [[ ! -e "$OUT" ]] || die "输出目录已存在：$OUT"
+    say "将 Canonical IR 转换为 TIRB 并执行无损回读"
+    "${PY[@]}" "$ROOT/teke/tools/tirb_workflow.py" build "$IR" "$OUT" "$@"
+    display_report "$OUT/run_report.fst"
+    ;;
+  ir-tirb-roundtrip)
+    [[ $# -ge 3 ]] || die "用法：tk ir tirb-roundtrip <TIRB目录> <输出目录> [--backend auto|python]"
+    IR="$(abs_from_root "$2")"; OUT="$(abs_from_root "$3")"; shift 3
+    need_dir "$IR"; [[ ! -e "$OUT" ]] || die "输出目录已存在：$OUT"
+    say "执行 TIRB -> Teke -> TIRB 语义往返"
+    "${PY[@]}" "$ROOT/teke/tools/tirb_workflow.py" roundtrip "$IR" "$OUT" "$@"
+    display_report "$OUT/run_report.fst"
+    ;;
   ir-compile)
-    [[ $# -ge 3 ]] || die "用法：tk ir compile <IR目录> <TXT输出目录> [--force]"
-    IR="$(abs_from_root "$2")"; OUT="$(abs_from_root "$3")"; FORCE="${4:-}"
+    [[ $# -ge 3 ]] || die "用法：tk ir compile <IR目录> <TXT输出目录> [--force] [--sidecar-dir 目录]"
+    IR="$(abs_from_root "$2")"; OUT="$(abs_from_root "$3")"; shift 3
+    FORCE=""; SIDECAR="$ROOT/vendor/Native"
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --force) FORCE="--force"; shift;;
+        --sidecar-dir) [[ $# -ge 2 ]] || die "--sidecar-dir 缺少目录"; SIDECAR="$(abs_from_root "$2")"; shift 2;;
+        *) die "未知参数：$1";;
+      esac
+    done
     need_dir "$IR"
     [[ ! -e "$OUT" || "$FORCE" == "--force" ]] || die "输出目录已存在：$OUT（如确认替换，请添加 --force）"
     say "编译目录中的 Canonical IR：$IR"
-    "${PY[@]}" - "$ROOT" "$IR" "$OUT" "$FORCE" <<'PY'
+    "${PY[@]}" - "$ROOT" "$IR" "$OUT" "$FORCE" "$SIDECAR" <<'PY'
 import json, sys, time
 from pathlib import Path
-root, ir_dir, out, force = map(str, sys.argv[1:])
+root, ir_dir, out, force = map(str, sys.argv[1:5])
+sidecar_dir = Path(sys.argv[5])
 root, ir_dir, out = Path(root), Path(ir_dir), Path(out)
-sys.path[:0] = [str(root/'ir'/'src'), str(root/'lib'/'fst')]
+sys.path[:0] = [str(root/'teke'/'src'), str(root/'ir'/'src'), str(root/'lib'/'fst')]
 from ir_v1.ir_to_txt import compile_directory
 from report import write_report
 registry=json.loads((root/'ir'/'schemas'/'v1'/'module_registry.json').read_text(encoding='utf-8'))
-缺失=[entry['module_id']+'.ir.json' for entry in registry['modules'] if not (ir_dir/(entry['module_id']+'.ir.json')).is_file()]
+缺失=[entry['module_id'] for entry in registry['modules'] if not (ir_dir/(entry['module_id']+'.tirb')).is_file() and not (ir_dir/(entry['module_id']+'.ir.json')).is_file()]
 if 缺失: raise SystemExit('IR 目录不完整，缺少模块文件：'+', '.join(缺失))
 if out.exists() and force != '--force': raise SystemExit(f'输出目录已存在： {out}')
 if out.exists():
@@ -356,7 +617,19 @@ if out.exists():
 out.mkdir(parents=True, exist_ok=True)
 started=time.time()
 report=compile_directory(ir_dir, out)
+# Copy runtime sidecars which are not represented by one of the 27 module documents.
+sidecars=('dialog_states.txt','variables.txt','quick_strings.txt','variable_uses.txt','tag_uses.txt','game_variables.txt','main.bmp','map.txt')
+sidecar_rows=[]
+if sidecar_dir.is_dir():
+    import shutil
+    for name in sidecars:
+        source=sidecar_dir/name
+        if source.is_file():
+            shutil.copy2(source, out/name)
+            sidecar_rows.append({'file':name,'bytes':source.stat().st_size,'source':str(source)})
+report['sidecars'] = sidecar_rows
 summary={k:report.get(k) for k in ('total_modules','compiled','failed','backend_counts')}
+summary['sidecars_copied']=len(sidecar_rows)
 write_report(out/'compile_report.fst', 'ir.compile', 'failed' if report.get('failed', 0) else 'success',
              duration_ms=int((time.time()-started)*1000), input={'ir_dir':str(ir_dir)}, output={'txt_dir':str(out)},
              summary=summary, details=report, exit_code=1 if report.get('failed', 0) else 0)
@@ -384,10 +657,20 @@ PY
     ;;
   ma-compile)
     [[ $# -ge 3 ]] || die "用法：tk ma compile <MA目录> <TXT输出目录> [FST文件]"
-    MA="$(abs_from_root "$2")"; OUT="$(abs_from_root "$3")"; FST="${4:-}"
-    need_dir "$MA"; [[ ! -e "$OUT" ]] || die "输出目录已存在：$OUT"
-    ARGS=(--ma "$MA" --out "$OUT")
-    if [[ -n "$FST" ]]; then FST="$(abs_from_root "$FST")"; need_file "$FST"; ARGS+=(--fst "$FST"); fi
+    MA="$(abs_from_root "$2")"; OUT="$(abs_from_root "$3")"; shift 3
+    FST=""; IR="${ROOT}/ir/build/txt_to_ir_v1_all"; AGAINST=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --fst) [[ $# -ge 2 ]] || die "--fst 缺少路径"; FST="$(abs_from_root "$2")"; shift 2;;
+        --ir-dir) [[ $# -ge 2 ]] || die "--ir-dir 缺少路径"; IR="$(abs_from_root "$2")"; shift 2;;
+        --against) [[ $# -ge 2 ]] || die "--against 缺少目录"; AGAINST="$(abs_from_root "$2")"; shift 2;;
+        *) die "未知参数：$1";;
+      esac
+    done
+    need_dir "$MA"; need_dir "$IR"; [[ ! -e "$OUT" ]] || die "输出目录已存在：$OUT"
+    ARGS=(--ma "$MA" --out "$OUT" --ir-dir "$IR")
+    if [[ -n "$FST" ]]; then need_file "$FST"; ARGS+=(--fst "$FST"); fi
+    if [[ -n "$AGAINST" ]]; then need_dir "$AGAINST"; ARGS+=(--against "$AGAINST"); fi
     say "将 MA 文件树编译为 Native TXT"
     "${PY[@]}" "$ROOT/teke/tools/ma_compile.py" "${ARGS[@]}"
     display_report "$OUT/compile_report.fst"

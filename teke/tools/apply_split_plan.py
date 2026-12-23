@@ -30,7 +30,7 @@ sys.path.insert(0, str(ROOT / "teke" / "src"))
 sys.path.insert(0, str(ROOT / "teke" / "tools"))
 
 import build_ma_tree  # noqa: E402
-from ma import fst as ma_fst  # noqa: E402
+from ma import layout as ma_layout  # noqa: E402
 
 
 class SplitPlanError(ValueError):
@@ -66,8 +66,8 @@ def apply(source: Path, proposed: Path, out: Path, check: bool = False) -> Dict:
     source_fst_path = source / "module_architecture.fst"
     if not source_fst_path.is_file():
         raise SplitPlanError("source FST missing: %s" % source_fst_path)
-    current = ma_fst.read(source_fst_path)
-    plan = ma_fst.read(proposed)
+    current = ma_layout.read(source_fst_path)
+    plan = ma_layout.read(proposed)
     if [m["module"] for m in current["modules"]] != [m["module"] for m in plan["modules"]]:
         raise SplitPlanError("source and proposed FST module order differs")
 
@@ -134,7 +134,7 @@ def apply(source: Path, proposed: Path, out: Path, check: bool = False) -> Dict:
         target_file.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source_file, target_file)
 
-    ma_fst.write(out / "module_architecture.fst", plan)
+    ma_layout.write(out / "module_architecture.fst", plan)
     return {
         "source": str(source),
         "proposed": str(proposed),
