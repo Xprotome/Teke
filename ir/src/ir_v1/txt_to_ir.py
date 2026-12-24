@@ -54,6 +54,38 @@ def inspect_source(path):
     path=Path(path); raw=path.read_bytes(); enc=_detect_encoding(raw)
     return {"source_path":str(path),"source_filename":path.name,"source_sha256":hashlib.sha256(raw).hexdigest(),"source_encoding":enc,"line_ending":_line_ending(raw),"reader_version":IR_VERSION,"source_format_version":None,"sidecar_files":[],"diagnostics":[]}
 
+def resolve_compiled_index_names(records, name_resolver):
+    """把 records 中所有 compiled-index-N 的 ref name 用 resolver 提供的真实名字替换。
+
+    只处理 identity 和 semantic 里的 ref 结构（含 domain/namespace/name/build_index 四个键）。
+    name_resolver: callable(namespace: str) -> list[str]，返回该 namespace 按 build_index 排序的名字列表。
+    幂等：name 不是 compiled-index- 开头时不改动。
+    """
+    for record in records:
+        for holder_key in ("identity", "semantic"):
+            holder = record.get(holder_key)
+            if isinstance(holder, dict):
+                _resolve_compiled_refs(holder, name_resolver)
+
+
+def _resolve_compiled_refs(value, name_resolver):
+    if isinstance(value, dict):
+        if ({"domain", "namespace", "name", "build_index"} <= value.keys()
+            and isinstance(value.get("name"), str)
+            and value["name"].startswith("compiled-index-")
+            and isinstance(value.get("build_index"), int)):
+            namespace = value.get("namespace")
+            index = value["build_index"]
+            names = name_resolver(namespace) if namespace else []
+            if 0 <= index < len(names) and names[index]:
+                value["name"] = names[index]
+        for v in value.values():
+            _resolve_compiled_refs(v, name_resolver)
+    elif isinstance(value, list):
+        for item in value:
+            _resolve_compiled_refs(item, name_resolver)
+
+
 def _semantic_fingerprint(records):
     projection=[{"identity":r.get("identity"),"semantic":r.get("semantic")} for r in records]
     payload=json.dumps(projection,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False).encode("utf-8")
@@ -78,7 +110,7 @@ def _default_parser(module_dir, entry):
         records, version = parsed
     return records, version, extra
 
-def txt_to_ir(module_dir, module_id, *, parser=None, allow_unverified=False):
+def txt_to_ir(module_dir, module_id, *, parser=None, allow_unverified=False, name_resolver=None):
     module_dir=Path(module_dir); reg=_load_registry(); ids=set(reg["canonical_module_ids"])
     module_id=reg.get("module_aliases",{}).get(module_id,module_id)
     if module_id not in ids: raise StrictTXTError("unknown canonical module_id: %s" % module_id)
@@ -116,6 +148,8 @@ def txt_to_ir(module_dir, module_id, *, parser=None, allow_unverified=False):
     }
     if extra:
         preservation.update(extra)
+    if name_resolver is not None:
+        resolve_compiled_index_names(records, name_resolver)
     result={"ir_version":IR_VERSION,"module_id":module_id,"records":records,"preservation":preservation}
     try:
         _schema_validator(module_id)(result)

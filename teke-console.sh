@@ -22,6 +22,13 @@ fi
 CONSOLE_ORIGINAL_ARGS=("$@")
 CONSOLE_OUTPUT_MODE="full"
 
+# 处理全局标志 --verbose：不影响日志记录的原始命令
+if [[ "${1:-}" == "--verbose" ]]; then
+  export TEKE_VERBOSE=1
+  shift
+  CONSOLE_ORIGINAL_ARGS=("$@")
+fi
+
 # === TEKE_PYTHON_CFG_OVERRIDE ===
 if [[ -z "${TEKE_PYTHON:-}" ]]; then
   _cfg_probe_py=""
@@ -67,6 +74,20 @@ else
 fi
 
 say() { printf '\n[执行] %s\n' "$*"; }
+
+# py_run: 捕获子进程 stdout/stderr，成功时静默（除非 --verbose），失败时原样输出。
+py_run() {
+  local tmp_out tmp_err rc=0
+  tmp_out="$(mktemp)"
+  tmp_err="$(mktemp)"
+  "${PY[@]}" "$@" >"$tmp_out" 2>"$tmp_err" || rc=$?
+  if [[ $rc -ne 0 || "${TEKE_VERBOSE:-0}" == "1" ]]; then
+    cat "$tmp_out"
+    if [[ -s "$tmp_err" ]]; then cat "$tmp_err" >&2; fi
+  fi
+  rm -f "$tmp_out" "$tmp_err"
+  return $rc
+}
 
 # Console v4.1 lifecycle logger.
 # Keep the original argv before any command-group routing rewrites "$@".
@@ -560,14 +581,14 @@ PY
     need_dir "$SRC"
     [[ ! -e "$OUT" || "$FORCE" == "--force" ]] || die "输出目录已存在：$OUT（如确认替换，请添加 --force）"
     say "从 $SRC 重建 Canonical IR"
-    "${PY[@]}" - "$ROOT" "$SRC" "$OUT" "$FORCE" <<'PY'
+    py_run - "$ROOT" "$SRC" "$OUT" "$FORCE" <<'PY'
 import json, os, shutil, sys, tempfile, time
 from pathlib import Path
 root, src, out, force = map(str, sys.argv[1:])
 root, src, out = Path(root), Path(src), Path(out)
 sys.path[:0] = [str(root/'teke'/'src'), str(root/'ir'/'src'), str(root/'lib'/'fst')]
 from report import write_report
-from ir_v1.txt_to_ir import txt_to_ir
+from ir_v1.txt_to_ir import txt_to_ir, resolve_compiled_index_names
 registry = json.loads((root/'ir'/'schemas'/'v1'/'module_registry.json').read_text(encoding='utf-8'))
 out.parent.mkdir(parents=True, exist_ok=True)
 tmp = Path(tempfile.mkdtemp(prefix=out.name+'.tmp-', dir=out.parent))
@@ -594,6 +615,30 @@ try:
     from ir_bridge import save_ir_document
     json_compat = tmp/'json_compat'
     json_compat.mkdir()
+    # --- 回填 compiled-index-N → 真实符号名 ---
+    _name_table = {}
+    for _row in rows:
+        _module = _row['module_id']
+        _path = tmp/(_module+'.ir.json')
+        _doc = json.loads(_path.read_text(encoding='utf-8'))
+        _names = [None] * len(_doc['records'])
+        for _pos, _rec in enumerate(_doc['records']):
+            _ident = _rec.get('identity') or _rec.get('semantic', {}).get('id') or {}
+            _n = _ident.get('name')
+            _bi = _ident.get('build_index')
+            _idx = _bi if isinstance(_bi, int) else _pos
+            if 0 <= _idx < len(_names) and _n:
+                _names[_idx] = _n
+        _name_table[_module] = _names
+    def _resolver(namespace):
+        return _name_table.get(namespace, [])
+    for _row in rows:
+        _module = _row['module_id']
+        _path = tmp/(_module+'.ir.json')
+        _doc = json.loads(_path.read_text(encoding='utf-8'))
+        resolve_compiled_index_names(_doc['records'], _resolver)
+        _path.write_text(json.dumps(_doc, ensure_ascii=False, separators=(',', ':'))+'\n', encoding='utf-8')
+    # --- TIRB 写出（使用回填后的 JSON）---
     for row in rows:
         module = row['module_id']
         json_path = tmp/(module+'.ir.json')
@@ -633,31 +678,96 @@ PY
     say "从 MSpy Python 源码 $SRC 构建 MS-origin Canonical IR"
     ARGS=("$ROOT/ir/tools/build_mspy_ir.py" "$SRC" "$OUT")
     [[ "$FORCE" == "--force" ]] && ARGS+=(--force)
-    "${PY[@]}" "${ARGS[@]}"
+    py_run "${ARGS[@]}"
     display_report "$OUT/mspy_build_report.fst"
     ;;
   ir-profile-build)
     shift
     say "根据现有 Operation Catalogue 与 NVsource header_operations.py 构建 opcode profile"
-    "${PY[@]}" "$ROOT/ir/tools/build_operation_profile.py" "$@"
+    py_run "$ROOT/ir/tools/build_operation_profile.py" "$@"
     ;;
   ir-items-verify)
     shift
     say "重建 Items MS/TXT 归一化验收切片"
-    "${PY[@]}" "$ROOT/ir/tools/verify_items_native_ms_txt.py"
+    py_run "$ROOT/ir/tools/verify_items_native_ms_txt.py"
     ;;
   ir-context-build)
     [[ $# -ge 2 ]] || die "用法：tk ir context-build <Native目录> [--out 文件]"
     SRC="$(abs_from_root "$2")"; shift 2; need_dir "$SRC"
     say "从 Native variables.txt 建立全局变量槽位上下文"
-    "${PY[@]}" "$ROOT/ir/tools/build_native_target_context.py" "$SRC" "$@"
+    py_run "$ROOT/ir/tools/build_native_target_context.py" "$SRC" "$@"
     ;;
   ir-compare)
     [[ $# -ge 3 ]] || die "用法：tk ir compare <IR目录A> <IR目录B> [--out 报告.json]"
     LEFT="$(abs_from_root "$2")"; RIGHT="$(abs_from_root "$3")"; shift 3
     need_dir "$LEFT"; need_dir "$RIGHT"
     say "比较两份 Canonical IR 的记录身份与语义"
-    "${PY[@]}" "$ROOT/teke/tools/compare_ir_dirs.py" "$LEFT" "$RIGHT" "$@"
+    # 解析 --out，用于后续渲染简洁 FST 输出
+    _cmp_out=""
+    _cmp_args=("$@")
+    for ((_i=0; _i<${#_cmp_args[@]}; _i++)); do
+      if [[ "${_cmp_args[$_i]}" == "--out" && $_i+1 -lt ${#_cmp_args[@]} ]]; then
+        _cmp_out="$(abs_from_root "${_cmp_args[$((_i+1))]}")"
+        break
+      fi
+    done
+    py_run "$ROOT/teke/tools/compare_ir_dirs.py" "$LEFT" "$RIGHT" "$@"
+    if [[ -n "$_cmp_out" && -f "$_cmp_out" ]]; then
+      # === COMPARE_FST_RENDERER ===
+      "${PY[@]}" - "$_cmp_out" "${TEKE_VERBOSE:-0}" <<'PYC'
+import sys, json
+from pathlib import Path
+data = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
+verbose = sys.argv[2] == "1"
+
+def s(v): return json.dumps(str(v), ensure_ascii=False)
+
+def dump_full(obj, indent=0):
+    lines = []
+    pad = "    " * indent
+    for k, v in obj.items():
+        if isinstance(v, dict):
+            lines.append(f"{pad}{k}:")
+            if v: lines.append(dump_full(v, indent+1))
+        elif isinstance(v, list):
+            if not v: lines.append(f"{pad}{k}: []")
+            else:
+                lines.append(f"{pad}{k}:")
+                for item in v:
+                    if isinstance(item, dict): lines.append(dump_full(item, indent+1))
+                    else: lines.append(f"{pad}    {s(item)}")
+        elif isinstance(v, bool): lines.append(f"{pad}{k}={'true' if v else 'false'}")
+        elif isinstance(v, (int, float)): lines.append(f"{pad}{k}={v}")
+        elif v is None: lines.append(f"{pad}{k}=null")
+        else: lines.append(f"{pad}{k}={s(v)}")
+    return "\n".join(lines)
+
+if verbose:
+    print(dump_full(data))
+else:
+    summary = data.get("summary", {})
+    print("compare:")
+    print(f"    left={s(data.get('left'))}")
+    print(f"    right={s(data.get('right'))}")
+    print("    summary:")
+    for k in ("modules", "equal_modules", "different_modules", "added", "removed", "changed"):
+        if k in summary:
+            print(f"        {k}={summary[k]}")
+    print("    modules:")
+    for m in data.get("modules", []):
+        name = m.get("module", "?")
+        status = m.get("status", "?")
+        if status == "PASS":
+            print(f"        {name}: PASS ({m.get('left_records', 0)} records)")
+        else:
+            n_added = len(m.get("added", []))
+            n_removed = len(m.get("removed", []))
+            n_changed = len(m.get("changed", []))
+            print(f"        {name}: {status} "
+                  f"(left={m.get('left_records', 0)}, right={m.get('right_records', 0)}, "
+                  f"added={n_added}, removed={n_removed}, changed={n_changed})")
+PYC
+    fi
     ;;
   ir-compare-source-txt)
     [[ $# -ge 4 ]] || die "用法：tk ir compare-source-txt <MS IR目录> <TXT IR目录> <输出目录> [--sidecar-dir Native目录]"
@@ -672,7 +782,7 @@ PY
       esac
     done
     say "将 MS-origin IR 归一化编译为 TXT，再与 TXT-origin IR 比较"
-    "${PY[@]}" "$ROOT/teke/tools/compare_source_txt_ir.py" "${ARGS[@]}"
+    py_run "$ROOT/teke/tools/compare_source_txt_ir.py" "${ARGS[@]}"
     display_report "$OUT/run_report.fst"
     ;;
   ir-tirb-build)
@@ -680,7 +790,7 @@ PY
     IR="$(abs_from_root "$2")"; OUT="$(abs_from_root "$3")"; shift 3
     need_dir "$IR"; [[ ! -e "$OUT" ]] || die "输出目录已存在：$OUT"
     say "将 Canonical IR 转换为 TIRB 并执行无损回读"
-    "${PY[@]}" "$ROOT/teke/tools/tirb_workflow.py" build "$IR" "$OUT" "$@"
+    py_run "$ROOT/teke/tools/tirb_workflow.py" build "$IR" "$OUT" "$@"
     display_report "$OUT/run_report.fst"
     ;;
   ir-tirb-roundtrip)
@@ -688,7 +798,7 @@ PY
     IR="$(abs_from_root "$2")"; OUT="$(abs_from_root "$3")"; shift 3
     need_dir "$IR"; [[ ! -e "$OUT" ]] || die "输出目录已存在：$OUT"
     say "执行 TIRB -> Teke -> TIRB 语义往返"
-    "${PY[@]}" "$ROOT/teke/tools/tirb_workflow.py" roundtrip "$IR" "$OUT" "$@"
+    py_run "$ROOT/teke/tools/tirb_workflow.py" roundtrip "$IR" "$OUT" "$@"
     display_report "$OUT/run_report.fst"
     ;;
   ir-compile)
@@ -705,7 +815,7 @@ PY
     need_dir "$IR"
     [[ ! -e "$OUT" || "$FORCE" == "--force" ]] || die "输出目录已存在：$OUT（如确认替换，请添加 --force）"
     say "编译目录中的 Canonical IR：$IR"
-    "${PY[@]}" - "$ROOT" "$IR" "$OUT" "$FORCE" "$SIDECAR" <<'PY'
+    py_run - "$ROOT" "$IR" "$OUT" "$FORCE" "$SIDECAR" <<'PY'
 import json, sys, time
 from pathlib import Path
 root, ir_dir, out, force = map(str, sys.argv[1:5])
@@ -752,7 +862,7 @@ PY
     ZIP="$(abs_from_root "$2")"; IR="$(abs_from_root "$3")"; OUT="$(abs_from_root "$4")"
     need_file "$ZIP"; need_dir "$IR"; [[ ! -e "$OUT" ]] || die "输出目录已存在：$OUT"
     say "重建 MA 文件树与 FST"
-    "${PY[@]}" "$ROOT/teke/tools/build_ma_tree.py" --zip "$ZIP" --ir-dir "$IR" --out "$OUT"
+    py_run "$ROOT/teke/tools/build_ma_tree.py" --zip "$ZIP" --ir-dir "$IR" --out "$OUT"
     display_report "$OUT/run_report.fst"
     ;;
   ma-to-tirb)
@@ -773,7 +883,7 @@ PY
     ARGS=(--ma "$MA" --out "$OUT" --ir-dir "$IR" --fst "$FST" --format tirb)
     [[ -n "$ONLY" ]] && ARGS+=(--only "$ONLY")
     say "将 MA 文件树转换为 TIRB"
-    "${PY[@]}" "$ROOT/teke/tools/ma_compile.py" "${ARGS[@]}"
+    py_run "$ROOT/teke/tools/ma_compile.py" "${ARGS[@]}"
     display_report "$OUT/compile_report.fst"
     ;;
   ma-rebuild)
@@ -781,7 +891,7 @@ PY
     IR="$(abs_from_root "$2")"; FST="$(abs_from_root "$3")"; OUT="$(abs_from_root "$4")"
     need_dir "$IR"; need_file "$FST"; [[ ! -e "$OUT" ]] || die "输出目录已存在：$OUT"
     say "根据 IR 与 FST 重建 MA 路由"
-    "${PY[@]}" "$ROOT/teke/tools/rebuild_ma_from_fst_ir.py" --ir-dir "$IR" --fst "$FST" --out "$OUT"
+    py_run "$ROOT/teke/tools/rebuild_ma_from_fst_ir.py" --ir-dir "$IR" --fst "$FST" --out "$OUT"
     display_report "$OUT/run_report.fst"
     ;;
   ma-compile)
@@ -801,13 +911,13 @@ PY
     if [[ -n "$FST" ]]; then need_file "$FST"; ARGS+=(--fst "$FST"); fi
     if [[ -n "$AGAINST" ]]; then need_dir "$AGAINST"; ARGS+=(--against "$AGAINST"); fi
     say "将 MA 文件树编译为 Native TXT"
-    "${PY[@]}" "$ROOT/teke/tools/ma_compile.py" "${ARGS[@]}"
+    py_run "$ROOT/teke/tools/ma_compile.py" "${ARGS[@]}"
     display_report "$OUT/compile_report.fst"
     ;;
   compose)
     shift
     say "调用 Mod 组合器（不修改基底目录）"
-    "${PY[@]}" "$ROOT/teke/tools/modcompact.py" "$@"
+    py_run "$ROOT/teke/tools/modcompact.py" "$@"
     MOD_REPORT_OUT="build/modcompact"
     for ((i=1; i<=$#; i++)); do
       if [[ "${!i}" == "--out" ]]; then j=$((i+1)); MOD_REPORT_OUT="${!j}"; break; fi
@@ -821,7 +931,7 @@ PY
     ARGS=(delta --left "$LEFT" --right "$RIGHT" --id "$ID" --out "$OUT")
     if [[ $# -ge 6 ]]; then SRC="$(abs_from_root "$6")"; need_dir "$SRC"; ARGS+=(--right-source "$SRC"); fi
     say "生成 Delta Mod"
-    "${PY[@]}" "$ROOT/teke/tools/build_mods.py" "${ARGS[@]}"
+    py_run "$ROOT/teke/tools/build_mods.py" "${ARGS[@]}"
     display_report "$OUT/run_report.fst"
     ;;
   closure)
@@ -831,20 +941,20 @@ PY
     ARGS=(closure --ir-dir "$IR" --target "$TARGET" --id "$ID" --out "$OUT")
     if [[ $# -ge 6 ]]; then SRC="$(abs_from_root "$6")"; need_dir "$SRC"; ARGS+=(--source-dir "$SRC"); fi
     say "生成 Closure Mod"
-    "${PY[@]}" "$ROOT/teke/tools/build_mods.py" "${ARGS[@]}"
+    py_run "$ROOT/teke/tools/build_mods.py" "${ARGS[@]}"
     display_report "$OUT/run_report.fst"
     ;;
   mod-order)
     MODS="${2:-mods}"; MODS="$(abs_from_root "$MODS")"; need_dir "$MODS"
     say "检查 Mod 应用顺序"
-    "${PY[@]}" "$ROOT/teke/tools/mod_order.py" "$MODS"
+    py_run "$ROOT/teke/tools/mod_order.py" "$MODS"
     display_report "$ROOT/build/reports/mod-order.fst"
     ;;
   pack)
     [[ $# -ge 3 ]] || die "用法：tk pack <输出.zip> <路径> [路径...]"
     ZIP="$(abs_from_root "$2")"; shift 2
     say "打包指定项目路径"
-    "${PY[@]}" - "$ROOT" "$ZIP" "$@" <<'PY'
+    py_run - "$ROOT" "$ZIP" "$@" <<'PY'
 import sys, zipfile
 from pathlib import Path
 root, out, *items = map(str, sys.argv[1:])
@@ -870,7 +980,7 @@ PY
     [[ $# -eq 2 ]] || die "用法：tk pack-code <输出.zip>"
     ZIP="$(abs_from_root "$2")"
     say "打包 Teke 源码基线（不包含 vendor/build 产物）"
-    "${PY[@]}" - "$ROOT" "$ZIP" <<'PY'
+    py_run - "$ROOT" "$ZIP" <<'PY'
 import sys, zipfile
 from pathlib import Path
 root,out=Path(sys.argv[1]),Path(sys.argv[2])

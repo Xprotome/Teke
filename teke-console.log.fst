@@ -430,3 +430,51 @@ console_event:
     duration_seconds = 3.172000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T17:07:40+08:00"
+    command = "help"
+    arguments_json = "[\"help\"]"
+    exit_code = 0
+    duration_seconds = 0.156000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T17:08:09+08:00"
+    command = "ir build-txt vendor/Native build/local_chain_20261223/native_tirb_refname --force"
+    arguments_json = "[\"ir\", \"build-txt\", \"vendor/Native\", \"build/local_chain_20261223/native_tirb_refname\", \"--force\"]"
+    exit_code = 0
+    duration_seconds = 18.734000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T17:08:56+08:00"
+    command = "ma to-tirb build/local_chain_20261223/native_mateke build/local_chain_20261223/native_mateke_tirb_refname --fst teke/layouts/module_architecture.fst --ir-dir build/local_chain_20261223/native_tirb_refname"
+    arguments_json = "[\"ma\", \"to-tirb\", \"build/local_chain_20261223/native_mateke\", \"build/local_chain_20261223/native_mateke_tirb_refname\", \"--fst\", \"teke/layouts/module_architecture.fst\", \"--ir-dir\", \"build/local_chain_20261223/native_tirb_refname\"]"
+    exit_code = 0
+    duration_seconds = 19.750000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T17:09:01+08:00"
+    command = "ir compare build/local_chain_20261223/native_tirb_refname build/local_chain_20261223/native_mateke_tirb_refname --out build/local_chain_20261223/mateke_roundtrip_compare.json"
+    arguments_json = "[\"ir\", \"compare\", \"build/local_chain_20261223/native_tirb_refname\", \"build/local_chain_20261223/native_mateke_tirb_refname\", \"--out\", \"build/local_chain_20261223/mateke_roundtrip_compare.json\"]"
+    exit_code = 0
+    duration_seconds = 3.297000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T17:10:36+08:00"
+    command = "ir compare ... --out ..."
+    arguments_json = "[\"ir\", \"compare\", \"...\", \"--out\", \"...\"]"
+    exit_code = 2
+    duration_seconds = 0.156000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T17:10:49+08:00"
+    command = "ir compare build/local_chain_20261223/native_tirb_refname build/local_chain_20261223/native_mateke_tirb_refname --out build/local_chain_20261223/mateke_roundtrip_compare.json"
+    arguments_json = "[\"ir\", \"compare\", \"build/local_chain_20261223/native_tirb_refname\", \"build/local_chain_20261223/native_mateke_tirb_refname\", \"--out\", \"build/local_chain_20261223/mateke_roundtrip_compare.json\"]"
+    exit_code = 0
+    duration_seconds = 3.422000
+    python = "Python 3.11.9"
+    output_mode = "full"
