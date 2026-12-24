@@ -232,6 +232,7 @@ def compile_ma_tree(
     only: Optional[List[str]] = None,
     fst_path: Optional[Path] = None,
     ir_dir: Optional[Path] = None,
+    out_format: str = "txt",
 ) -> Dict[str, Any]:
     from ir_v1.ir_to_txt import compile_document
 
@@ -317,18 +318,40 @@ def compile_ma_tree(
                 ordered.append(bucket[occurrence - 1])
             merged["records"] = ordered
         _reindex(merged)
-        target = out_dir / txt_names[module]
-        target.parent.mkdir(parents=True, exist_ok=True)
-        compile_document(merged, target)
-        results.append(
-            {
-                "module": module,
-                "files": len(files),
-                "records": total,
-                "out": str(target),
-                "bytes": target.stat().st_size,
-            }
-        )
+        if out_format == "tirb":
+            from ir_bridge import save_ir_document
+            target = out_dir / (module + ".tirb")
+            target.parent.mkdir(parents=True, exist_ok=True)
+            save_ir_document(merged, target, project_root=ROOT)
+            json_compat = out_dir / "json_compat" / (module + ".ir.json")
+            json_compat.parent.mkdir(parents=True, exist_ok=True)
+            json_compat.write_text(
+                json.dumps(merged, ensure_ascii=False, separators=(",", ":")) + "\n",
+                encoding="utf-8",
+            )
+            results.append(
+                {
+                    "module": module,
+                    "files": len(files),
+                    "records": len(merged["records"]),
+                    "out": str(target),
+                    "bytes": target.stat().st_size,
+                    "json_compat": str(json_compat),
+                }
+            )
+        else:
+            target = out_dir / txt_names[module]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            compile_document(merged, target)
+            results.append(
+                {
+                    "module": module,
+                    "files": len(files),
+                    "records": total,
+                    "out": str(target),
+                    "bytes": target.stat().st_size,
+                }
+            )
 
     return {"ma": str(ma_dir), "out": str(out_dir), "modules": results}
 
@@ -341,6 +364,7 @@ def main(argv=None) -> int:
     ap.add_argument("--fst", type=Path, help="module_architecture.fst (format 3)")
     ap.add_argument("--ir-dir", type=Path, help="Canonical IR directory used to resolve packed resource operands")
     ap.add_argument("--against", type=Path, help="Native TXT directory for comparison")
+    ap.add_argument("--format", choices=("txt", "tirb"), default="txt", help="output format: txt (default) or tirb")
     args = ap.parse_args(argv)
 
     only = [name.strip() for name in args.only.split(",") if name.strip()] or None
@@ -350,6 +374,7 @@ def main(argv=None) -> int:
         only=only,
         fst_path=args.fst,
         ir_dir=args.ir_dir,
+        out_format=args.format,
     )
 
     if args.against:
@@ -369,11 +394,10 @@ def main(argv=None) -> int:
     modules = report.get("modules") or []
     failed = [e for e in modules if not (e.get("byte_exact") or e.get("token_equal") or e.get("semantic_equal") or not args.against)]
     write_report(args.out / "compile_report.fst", "ma.compile", "failed" if failed else "success",
-                 input={"ma_dir": str(args.ma), "fst": str(args.fst) if args.fst else None},
+                 input={"ma_dir": str(args.ma), "fst": str(args.fst) if args.fst else None, "format": args.format},
                  output={"directory": str(args.out)},
                  summary={"modules": len(modules), "records": sum(x.get("records", 0) for x in modules), "failed": len(failed)},
                  details=report, exit_code=1 if failed else 0)
-    print(json.dumps(report, ensure_ascii=False, indent=2))
     if args.against:
         bad = [e for e in report["modules"] if not (e.get("byte_exact") or e.get("token_equal") or e.get("semantic_equal"))]
         return 1 if bad else 0

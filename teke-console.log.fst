@@ -382,3 +382,51 @@ console_event:
     duration_seconds = 12.406000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T16:30:26+08:00"
+    command = "ma to-tirb build/local_chain_20261223/native_mateke build/local_chain_20261223/native_mateke_tirb"
+    arguments_json = "[\"ma\", \"to-tirb\", \"build/local_chain_20261223/native_mateke\", \"build/local_chain_20261223/native_mateke_tirb\"]"
+    exit_code = 1
+    duration_seconds = 0.391000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T16:30:28+08:00"
+    command = "ma to-tirb build/local_chain_20261223/native_mateke build/local_chain_20261223/native_mateke_tirb --force"
+    arguments_json = "[\"ma\", \"to-tirb\", \"build/local_chain_20261223/native_mateke\", \"build/local_chain_20261223/native_mateke_tirb\", \"--force\"]"
+    exit_code = 2
+    duration_seconds = 0.110000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T16:47:54+08:00"
+    command = "ma to-tirb build/local_chain_20261223/native_mateke build/local_chain_20261223/native_mateke_tirb --fst teke/layouts/module_architecture.fst --ir-dir build/local_chain_20261223/native_tirb"
+    arguments_json = "[\"ma\", \"to-tirb\", \"build/local_chain_20261223/native_mateke\", \"build/local_chain_20261223/native_mateke_tirb\", \"--fst\", \"teke/layouts/module_architecture.fst\", \"--ir-dir\", \"build/local_chain_20261223/native_tirb\"]"
+    exit_code = 2
+    duration_seconds = 0.203000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T16:49:03+08:00"
+    command = "ma to-tirb build/local_chain_20261223/native_mateke build/local_chain_20261223/native_mateke_tirb_test --fst teke/layouts/module_architecture.fst --ir-dir build/local_chain_20261223/native_tirb"
+    arguments_json = "[\"ma\", \"to-tirb\", \"build/local_chain_20261223/native_mateke\", \"build/local_chain_20261223/native_mateke_tirb_test\", \"--fst\", \"teke/layouts/module_architecture.fst\", \"--ir-dir\", \"build/local_chain_20261223/native_tirb\"]"
+    exit_code = 0
+    duration_seconds = 19.812000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T16:52:17+08:00"
+    command = "ma to-tirb build/local_chain_20261223/native_mateke build/local_chain_20261223/native_mateke_tirb_test2 --fst teke/layouts/module_architecture.fst --ir-dir build/local_chain_20261223/native_tirb"
+    arguments_json = "[\"ma\", \"to-tirb\", \"build/local_chain_20261223/native_mateke\", \"build/local_chain_20261223/native_mateke_tirb_test2\", \"--fst\", \"teke/layouts/module_architecture.fst\", \"--ir-dir\", \"build/local_chain_20261223/native_tirb\"]"
+    exit_code = 0
+    duration_seconds = 19.469000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T16:52:48+08:00"
+    command = "ir compare build/local_chain_20261223/native_tirb build/local_chain_20261223/native_mateke_tirb_test --out build/local_chain_20261223/mateke_roundtrip_compare.json"
+    arguments_json = "[\"ir\", \"compare\", \"build/local_chain_20261223/native_tirb\", \"build/local_chain_20261223/native_mateke_tirb_test\", \"--out\", \"build/local_chain_20261223/mateke_roundtrip_compare.json\"]"
+    exit_code = 1
+    duration_seconds = 3.172000
+    python = "Python 3.11.9"
+    output_mode = "full"

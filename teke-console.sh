@@ -13,6 +13,12 @@ ROOT="$(cd -- "$ROOT" && pwd -P)"
 cd "$ROOT"
 
 # 保存用户实际输入的命令，必须在后续路由改写参数之前执行。
+# --time 支持：在路由改写前摘掉，设置环境变量让 EXIT trap 打印耗时
+if [[ "${1:-}" == "--time" ]]; then
+  export TEKE_PRINT_TIME=1
+  shift
+  CONSOLE_ORIGINAL_ARGS=("$@")
+fi
 CONSOLE_ORIGINAL_ARGS=("$@")
 CONSOLE_OUTPUT_MODE="full"
 
@@ -90,6 +96,7 @@ _console_write_event() {
     "$CONSOLE_OUTPUT_MODE" \
     "${CONSOLE_ORIGINAL_ARGS[@]}" <<'PY'
 import json
+import os
 import shlex
 import sys
 import time
@@ -113,6 +120,9 @@ command = shlex.join(args) if args else "help"
 
 def fst_string(value):
     return json.dumps(str(value), ensure_ascii=False)
+
+if os.environ.get("TEKE_PRINT_TIME") == "1":
+    print(f"[耗时] {duration:.3f} s", file=sys.stderr)
 
 event = "\n".join((
     "console_event:",
@@ -321,7 +331,7 @@ if [[ "${1:-}" == "ir" && $# -ge 2 ]]; then
   esac
 elif [[ "${1:-}" == "ma" && $# -ge 2 ]]; then
   sub="$2"; shift 2
-  case "$sub" in build) set -- ma-build "$@";; rebuild) set -- ma-rebuild "$@";; compile) set -- ma-compile "$@";; *) die "未知 MA 子命令：$sub（可用：build、rebuild、compile）";; esac
+  case "$sub" in build) set -- ma-build "$@";; rebuild) set -- ma-rebuild "$@";; compile) set -- ma-compile "$@";; to-tirb) set -- ma-to-tirb "$@";; *) die "未知 MA 子命令：$sub（可用：build、rebuild、compile、to-tirb）";; esac
 elif [[ "${1:-}" == "mod" && $# -ge 2 ]]; then
   sub="$2"; shift 2
   case "$sub" in compose) set -- compose "$@";; delta) set -- delta "$@";; closure) set -- closure "$@";; order) set -- mod-order "$@";; *) die "未知 Mod 子命令：$sub（可用：compose、delta、closure、order）";; esac
@@ -744,6 +754,27 @@ PY
     say "重建 MA 文件树与 FST"
     "${PY[@]}" "$ROOT/teke/tools/build_ma_tree.py" --zip "$ZIP" --ir-dir "$IR" --out "$OUT"
     display_report "$OUT/run_report.fst"
+    ;;
+  ma-to-tirb)
+    [[ $# -ge 3 ]] || die "用法：tk ma to-tirb <MA目录> <TIRB输出目录> [--fst FST] [--ir-dir IR] [--only mods]"
+    MA="$(abs_from_root "$2")"; OUT="$(abs_from_root "$3")"; shift 3
+    FST="${ROOT}/teke/layouts/module_architecture.fst"
+    IR="${ROOT}/ir/build/txt_to_ir_v1_all"
+    ONLY=""
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        --fst) [[ $# -ge 2 ]] || die "--fst 缺少路径"; FST="$(abs_from_root "$2")"; shift 2;;
+        --ir-dir) [[ $# -ge 2 ]] || die "--ir-dir 缺少路径"; IR="$(abs_from_root "$2")"; shift 2;;
+        --only) [[ $# -ge 2 ]] || die "--only 缺少模块名"; ONLY="$2"; shift 2;;
+        *) die "未知参数：$1";;
+      esac
+    done
+    need_dir "$MA"; need_dir "$IR"; need_file "$FST"; [[ ! -e "$OUT" ]] || die "输出目录已存在：$OUT"
+    ARGS=(--ma "$MA" --out "$OUT" --ir-dir "$IR" --fst "$FST" --format tirb)
+    [[ -n "$ONLY" ]] && ARGS+=(--only "$ONLY")
+    say "将 MA 文件树转换为 TIRB"
+    "${PY[@]}" "$ROOT/teke/tools/ma_compile.py" "${ARGS[@]}"
+    display_report "$OUT/compile_report.fst"
     ;;
   ma-rebuild)
     [[ $# -eq 4 ]] || die "用法：tk ma rebuild <IR目录> <FST文件> <MA输出目录>"
