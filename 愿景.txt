@@ -147,3 +147,21 @@ py -3	Windows Python Launcher（备用入口）	当时未验证
 git push -u origin main 就可以了
 
 智能体访问仓库（以大肥鱼为例） 尝试直接访问仓库URL和 读raw 就行
+
+
+新增 tk ma to-tirb <MAteke> <TIRB_out>
+计时被整合入tk console
+还有一个想法：
+我希望我们的CLI是并列执行指令的
+就是比如：
+tk ms_to_ir <MSsource> <outdir> gettime
+就是执行从某个目录的MS转到指定目录的tirb 再统计时间
+然后可以有
+tk  ms_to_ir <MSsource> -> ir_to_teke <outdir> gettime
+这样的写法
+以及，我需要其他的配置项：
+比如
+默认生成目录
+MAteke 文件树就是人类可读的teke脚本
+teke 先转为 TIRB 再编译转为 txt 的意思是 teke to TIRB to txt
+MAteke只是一种teke的架构，应该和Teke 语言层是一致的，这两者应该没有区别，编译的结果也应该一致
