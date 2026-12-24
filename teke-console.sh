@@ -380,7 +380,12 @@ ensure_fstc() {
 display_report() {
   local report="$1"
   [[ -f "$report" ]] || return 0
-  say "结构化报告：$report"
+  if [[ ${#report} -gt 60 ]]; then
+    say "结构化报告："
+    printf ' %s\n' "$report"
+  else
+    say "结构化报告：$report"
+  fi
   "${PY[@]}" - "$ROOT" "$report" "${TEKE_REPORT_FULL:-0}" <<'PY'
 import sys, json
 from pathlib import Path
@@ -406,32 +411,46 @@ report = data.get("report", data)
 def s(v):
     return json.dumps(str(v), ensure_ascii=False)
 
+# === ALIGNED_DUMP_V1 ===
 def dump(obj, indent=0):
     lines = []
     pad = "    " * indent
+    scalar_items = []
+    container_items = []
     for k, v in obj.items():
         if isinstance(v, dict):
-            lines.append(f"{pad}{k}:")
-            if v:
-                lines.append(dump(v, indent + 1))
-        elif isinstance(v, list):
-            if not v:
-                lines.append(f"{pad}{k}: []")
-            else:
-                for item in v:
-                    if isinstance(item, dict):
-                        lines.append(f"{pad}item:")
-                        lines.append(dump(item, indent + 1))
-                    else:
-                        lines.append(f"{pad}{s(item)}")
-        elif v is None:
-            lines.append(f"{pad}{k}=null")
-        elif isinstance(v, bool):
-            lines.append(f"{pad}{k}={'true' if v else 'false'}")
-        elif isinstance(v, (int, float)):
-            lines.append(f"{pad}{k}={v}")
+            container_items.append((k, v, "dict"))
+        elif isinstance(v, list) and v:
+            container_items.append((k, v, "list"))
         else:
-            lines.append(f"{pad}{k}={s(v)}")
+            scalar_items.append((k, v))
+    if scalar_items:
+        width = max(len(str(k)) for k, _ in scalar_items)
+        for k, v in scalar_items:
+            ks = str(k)
+            if v is None:
+                val = "null"
+            elif isinstance(v, bool):
+                val = "true" if v else "false"
+            elif isinstance(v, (int, float)):
+                val = str(v)
+            elif isinstance(v, list) and not v:
+                val = "[]"
+            else:
+                val = s(v)
+            lines.append(f"{pad}{ks:<{width}} = {val}")
+    for k, v, kind in container_items:
+        if kind == "dict":
+            lines.append(f"{pad}{k}:")
+            lines.append(dump(v, indent + 1))
+        else:
+            lines.append(f"{pad}{k}:")
+            for item in v:
+                if isinstance(item, dict):
+                    lines.append(f"{pad}    item:")
+                    lines.append(dump(item, indent + 1))
+                else:
+                    lines.append(f"{pad}    {s(item)}")
     return "\n".join(lines)
 
 if full:
@@ -445,6 +464,43 @@ else:
         if failures:
             filtered["failures"] = failures
     print(dump(filtered))
+    # === AGAINST_TABLE_RENDERER ===
+    # ma.compile 带 --against 时，per-module 对比结果对齐表格显示
+    tool = report.get("tool", "")
+    details = report.get("details", {})
+    if tool == "ma.compile" and isinstance(details, dict):
+        mods = details.get("modules", [])
+        if isinstance(mods, list) and any("byte_exact" in m for m in mods):
+            max_name = max((len(str(m.get("module", ""))) for m in mods), default=20)
+            max_name = max(max_name, len("module"))
+            header = (
+                f"    {'module':<{max_name}}  {'status':<4}  "
+                f"{'byte':<4}  {'token':<5}  {'semantic':<8}  {'records':>7}"
+            )
+            sep = (
+                f"    {'-'*max_name}  {'-'*4}  "
+                f"{'-'*4}  {'-'*5}  {'-'*8}  {'-'*7}"
+            )
+            print()
+            print("against:")
+            print(header)
+            print(sep)
+            for m in mods:
+                name = str(m.get("module", "?"))
+                be = m.get("byte_exact")
+                te = m.get("token_equal")
+                se = m.get("semantic_equal")
+                if be is None and te is None and se is None:
+                    continue
+                st = "PASS" if (be and te and se) else "FAIL"
+                by = "Y" if be else ("N" if be is not None else "-")
+                ty = "Y" if te else ("N" if te is not None else "-")
+                sy = "Y" if se else ("N" if se is not None else "-")
+                recs = m.get("records", 0)
+                print(
+                    f"    {name:<{max_name}}  {st:<4}  "
+                    f"{by:<4}  {ty:<5}  {sy:<8}  {recs:>7}"
+                )
 PY
 }
 

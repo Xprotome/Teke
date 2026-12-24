@@ -478,3 +478,35 @@ console_event:
     duration_seconds = 3.422000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T17:16:43+08:00"
+    command = "ma compile build/local_chain_20261223/native_mateke build/local_chain_20261223/native_mateke_txt --fst teke/layouts/module_architecture.fst --ir-dir build/local_chain_20261223/native_tirb_refname --against vendor/Native"
+    arguments_json = "[\"ma\", \"compile\", \"build/local_chain_20261223/native_mateke\", \"build/local_chain_20261223/native_mateke_txt\", \"--fst\", \"teke/layouts/module_architecture.fst\", \"--ir-dir\", \"build/local_chain_20261223/native_tirb_refname\", \"--against\", \"vendor/Native\"]"
+    exit_code = 0
+    duration_seconds = 23.969000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T17:21:51+08:00"
+    command = "ma compile build/local_chain_20261223/native_mateke build/local_chain_20261223/native_mateke_txt_again --fst teke/layouts/module_architecture.fst --ir-dir build/local_chain_20261223/native_tirb_refname --against vendor/Native"
+    arguments_json = "[\"ma\", \"compile\", \"build/local_chain_20261223/native_mateke\", \"build/local_chain_20261223/native_mateke_txt_again\", \"--fst\", \"teke/layouts/module_architecture.fst\", \"--ir-dir\", \"build/local_chain_20261223/native_tirb_refname\", \"--against\", \"vendor/Native\"]"
+    exit_code = 0
+    duration_seconds = 23.782000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T17:27:37+08:00"
+    command = "report build/local_chain_20261223/native_mateke_txt_again/compile_report.fst"
+    arguments_json = "[\"report\", \"build/local_chain_20261223/native_mateke_txt_again/compile_report.fst\"]"
+    exit_code = 0
+    duration_seconds = 0.250000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T17:30:52+08:00"
+    command = "ma compile --against vendor/Native"
+    arguments_json = "[\"ma\", \"compile\", \"--against\", \"vendor/Native\"]"
+    exit_code = 2
+    duration_seconds = 0.157000
+    python = "Python 3.11.9"
+    output_mode = "full"
