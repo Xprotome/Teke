@@ -469,8 +469,16 @@ else:
     tool = report.get("tool", "")
     details = report.get("details", {})
     if tool == "ma.compile" and isinstance(details, dict):
-        mods = details.get("modules", [])
-        if isinstance(mods, list) and any("byte_exact" in m for m in mods):
+        mods_raw = details.get("modules", [])
+        # === AGAINST_TABLE_DICT_FIX ===
+        # write_report 把 list 序列化为 dict（key 为 entry_000001 等），两种都要支持
+        if isinstance(mods_raw, list):
+            mods = mods_raw
+        elif isinstance(mods_raw, dict):
+            mods = list(mods_raw.values())
+        else:
+            mods = []
+        if any(isinstance(m, dict) and "byte_exact" in m for m in mods):
             max_name = max((len(str(m.get("module", ""))) for m in mods), default=20)
             max_name = max(max_name, len("module"))
             header = (

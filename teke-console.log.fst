@@ -510,3 +510,35 @@ console_event:
     duration_seconds = 0.157000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T20:04:42+08:00"
+    command = "ma compile --against"
+    arguments_json = "[\"ma\", \"compile\", \"--against\"]"
+    exit_code = 2
+    duration_seconds = 0.110000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T20:29:17+08:00"
+    command = "report build/local_chain_20261223/native_mateke_txt_again/compile_report.fst"
+    arguments_json = "[\"report\", \"build/local_chain_20261223/native_mateke_txt_again/compile_report.fst\"]"
+    exit_code = 0
+    duration_seconds = 0.297000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T20:29:59+08:00"
+    command = "ma compile build/local_chain_20261223/native_mateke build/local_chain_20261223/native_mateke_txt_v2 --fst teke/layouts/module_architecture.fst --ir-dir build/local_chain_20261223/native_tirb_refname --against vendor/Native"
+    arguments_json = "[\"ma\", \"compile\", \"build/local_chain_20261223/native_mateke\", \"build/local_chain_20261223/native_mateke_txt_v2\", \"--fst\", \"teke/layouts/module_architecture.fst\", \"--ir-dir\", \"build/local_chain_20261223/native_tirb_refname\", \"--against\", \"vendor/Native\"]"
+    exit_code = 0
+    duration_seconds = 26.250000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T20:31:47+08:00"
+    command = "ma compile build/local_chain_20261223/native_mateke build/local_chain_20261223/native_mateke_txt_v3 --fst teke/layouts/module_architecture.fst --ir-dir build/local_chain_20261223/native_tirb_refname --against vendor/Native"
+    arguments_json = "[\"ma\", \"compile\", \"build/local_chain_20261223/native_mateke\", \"build/local_chain_20261223/native_mateke_txt_v3\", \"--fst\", \"teke/layouts/module_architecture.fst\", \"--ir-dir\", \"build/local_chain_20261223/native_tirb_refname\", \"--against\", \"vendor/Native\"]"
+    exit_code = 0
+    duration_seconds = 25.937000
+    python = "Python 3.11.9"
+    output_mode = "full"
