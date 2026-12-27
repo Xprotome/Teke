@@ -11,12 +11,21 @@ from tirb.io import assert_semantic_equal, semantic_projection
 from report import write_report
 
 
-def documents_in(directory: Path):
+def documents_in(directory: Path, only=None):
     files = sorted(directory.glob("*.tirb"))
     if not files:
         files = sorted(directory.glob("*.ir.json"))
     if not files:
         raise SystemExit("IR directory contains neither *.tirb nor compatibility *.ir.json: %s" % directory)
+
+    # Canonical IR files are named <module_id>.tirb / <module_id>.ir.json.
+    # Filter by that stable filename convention before parsing and schema validation.
+    selected = set(only or [])
+    if selected:
+        files = [path for path in files if (
+            path.stem if path.name.endswith(".tirb") else path.name[:-len(".ir.json")]
+        ) in selected]
+
     for path in files:
         yield path, load_ir_document(path, project_root=ROOT, schema_dir=ROOT / "ir" / "schemas" / "v1")
 
@@ -24,7 +33,7 @@ def documents_in(directory: Path):
 def build(args):
     started = time.time(); rows = []; args.out.mkdir(parents=True, exist_ok=True)
     selected = set(args.only or [])
-    for src, doc in documents_in(args.input):
+    for src, doc in documents_in(args.input, selected):
         name = str(doc["module_id"])
         if selected and name not in selected:
             continue
@@ -45,7 +54,7 @@ def build(args):
 def roundtrip(args):
     started = time.time(); rows = []; args.out.mkdir(parents=True, exist_ok=True)
     selected = set(args.only or [])
-    for src, doc in documents_in(args.input):
+    for src, doc in documents_in(args.input, selected):
         name = str(doc["module_id"])
         if selected and name not in selected:
             continue
