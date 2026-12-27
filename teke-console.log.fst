@@ -542,3 +542,27 @@ console_event:
     duration_seconds = 25.937000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T20:53:40+08:00"
+    command = "ir compare build/local_chain_20261223/native_tirb_refname build/local_chain_20261223/mspy_tirb --out build/local_chain_20261223/cross_source_compare.json"
+    arguments_json = "[\"ir\", \"compare\", \"build/local_chain_20261223/native_tirb_refname\", \"build/local_chain_20261223/mspy_tirb\", \"--out\", \"build/local_chain_20261223/cross_source_compare.json\"]"
+    exit_code = 1
+    duration_seconds = 5.141000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T20:54:12+08:00"
+    command = "ir compare build/local_chain_20261223/native_tirb_refname build/local_chain_20261223/mspy_tirb"
+    arguments_json = "[\"ir\", \"compare\", \"build/local_chain_20261223/native_tirb_refname\", \"build/local_chain_20261223/mspy_tirb\"]"
+    exit_code = 1
+    duration_seconds = 5.204000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-24T20:56:36+08:00"
+    command = "ir compare build/local_chain_20261223/native_tirb_refname build/local_chain_20261223/mspy_tirb --out build/local_chain_20261223/cross_source_compare.json"
+    arguments_json = "[\"ir\", \"compare\", \"build/local_chain_20261223/native_tirb_refname\", \"build/local_chain_20261223/mspy_tirb\", \"--out\", \"build/local_chain_20261223/cross_source_compare.json\"]"
+    exit_code = 1
+    duration_seconds = 5.218000
+    python = "Python 3.11.9"
+    output_mode = "full"
