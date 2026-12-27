@@ -726,3 +726,75 @@ console_event:
     duration_seconds = 18.297000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T13:34:56+08:00"
+    command = "zstd info lib/libzstd.dll"
+    arguments_json = "[\"zstd\", \"info\", \"lib/libzstd.dll\"]"
+    exit_code = 2
+    duration_seconds = 0.031000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T13:35:10+08:00"
+    command = "zstd compress teke.config.fst build/test.zst"
+    arguments_json = "[\"zstd\", \"compress\", \"teke.config.fst\", \"build/test.zst\"]"
+    exit_code = 0
+    duration_seconds = 0.032000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T13:35:10+08:00"
+    command = "zstd check build/test.zst"
+    arguments_json = "[\"zstd\", \"check\", \"build/test.zst\"]"
+    exit_code = 0
+    duration_seconds = 0.031000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T13:35:11+08:00"
+    command = "zstd decompress build/test.zst build/test.out"
+    arguments_json = "[\"zstd\", \"decompress\", \"build/test.zst\", \"build/test.out\"]"
+    exit_code = 0
+    duration_seconds = 0.031000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T13:35:12+08:00"
+    command = "zstd info build/test.zst"
+    arguments_json = "[\"zstd\", \"info\", \"build/test.zst\"]"
+    exit_code = 0
+    duration_seconds = 0.031000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T13:35:13+08:00"
+    command = "zstd compress teke.config.fst --level 9"
+    arguments_json = "[\"zstd\", \"compress\", \"teke.config.fst\", \"--level\", \"9\"]"
+    exit_code = 0
+    duration_seconds = 0.032000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T13:35:14+08:00"
+    command = "archive"
+    arguments_json = "[\"archive\"]"
+    exit_code = 0
+    duration_seconds = 0.172000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T13:35:14+08:00"
+    command = "archive build/my-archive.tar.zst"
+    arguments_json = "[\"archive\", \"build/my-archive.tar.zst\"]"
+    exit_code = 0
+    duration_seconds = 0.125000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T13:35:16+08:00"
+    command = "archive --roots vendor,teke/src"
+    arguments_json = "[\"archive\", \"--roots\", \"vendor,teke/src\"]"
+    exit_code = 0
+    duration_seconds = 0.703000
+    python = "Python 3.11.9"
+    output_mode = "full"

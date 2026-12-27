@@ -430,6 +430,7 @@ class Console:
             "compose": self.cmd_mod_compose, "delta": self.cmd_mod_delta,
             "closure": self.cmd_mod_closure, "mod-order": self.cmd_mod_order,
             "pack": self.cmd_pack, "pack-code": self.cmd_pack_code,
+            "zstd": self.cmd_zstd, "archive": self.cmd_archive,
             "git-status": self.cmd_git_status, "git-diff": self.cmd_git_diff,
             "git-log": self.cmd_git_log, "git-branch": self.cmd_git_branch,
             "git-new-branch": self.cmd_git_new_branch,
@@ -1377,6 +1378,213 @@ class Console:
         self.display_report(self.root / "build/reports/mod-order.fst")
         return 0
 
+    # ---- zstd ----
+    def cmd_zstd(self, args):
+        if not args:
+            self.die("用法：tk zstd <compress|decompress|check|info> <in> [out] [--level N]")
+        sub, rest = args[0], args[1:]
+        try:
+            import zstd as _zstd
+        except Exception as e:
+            self.die(f"无法导入 zstd 模块：{e}")
+
+        if sub == "compress":
+            positionals, _, values = self._parse_args(rest, value_flags=("--level",))
+            if not positionals:
+                self.die("用法：tk zstd compress <in> [out] [--level N]")
+            in_path = self.abs_from_root(positionals[0])
+            self.need_file(in_path)
+            if len(positionals) >= 2:
+                out_path = self.abs_from_root(positionals[1])
+            else:
+                if in_path.suffix == ".zst":
+                    self.die(f"输入已以 .zst 结尾，请显式指定输出路径：{in_path}")
+                out_path = in_path.with_name(in_path.name + ".zst")
+            try:
+                level = int(values.get("--level", "3"))
+            except ValueError:
+                self.die(f"--level 需要整数：{values.get('--level')}")
+            data = in_path.read_bytes()
+            try:
+                compressed = _zstd.compress_bytes(self.root, data, level=level)
+            except Exception as e:
+                self.die(f"压缩失败：{e}")
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(compressed)
+            print(f"OK: {in_path.name} → {out_path.name} "
+                  f"({len(data)} → {len(compressed)} bytes, level {level})")
+            return 0
+
+        if sub == "decompress":
+            positionals, _, _ = self._parse_args(rest)
+            if not positionals:
+                self.die("用法：tk zstd decompress <in> [out]")
+            in_path = self.abs_from_root(positionals[0])
+            self.need_file(in_path)
+            if len(positionals) >= 2:
+                out_path = self.abs_from_root(positionals[1])
+            else:
+                if in_path.suffix == ".zst":
+                    out_path = in_path.with_suffix("")
+                else:
+                    out_path = in_path.with_name(in_path.name + ".out")
+            data = in_path.read_bytes()
+            try:
+                decompressed = _zstd.decompress_bytes(self.root, data)
+            except Exception as e:
+                self.die(f"解压失败：{e}")
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(decompressed)
+            print(f"OK: {in_path.name} → {out_path.name} "
+                  f"({len(data)} → {len(decompressed)} bytes)")
+            return 0
+
+        if sub == "check":
+            positionals, _, _ = self._parse_args(rest)
+            if not positionals:
+                self.die("用法：tk zstd check <in>")
+            in_path = self.abs_from_root(positionals[0])
+            self.need_file(in_path)
+            data = in_path.read_bytes()
+            try:
+                info = _zstd.info_bytes(self.root, data)
+                decompressed = _zstd.decompress_bytes(self.root, data)
+            except Exception as e:
+                print(f"FAIL: {in_path.name} — {e}")
+                self.exit_code = 1
+                sys.exit(1)
+            ratio = (info["compressed"] / info["decompressed"] * 100) if info["decompressed"] else 0.0
+            print(f"OK: {in_path.name} ({info['compressed']} bytes compressed, "
+                  f"{info['decompressed']} bytes decompressed, ratio {ratio:.1f}%)")
+            return 0
+
+        if sub == "info":
+            positionals, _, _ = self._parse_args(rest)
+            if not positionals:
+                self.die("用法：tk zstd info <in>")
+            in_path = self.abs_from_root(positionals[0])
+            self.need_file(in_path)
+            data = in_path.read_bytes()
+            try:
+                info = _zstd.info_bytes(self.root, data)
+            except Exception as e:
+                self.die(f"读取帧信息失败：{e}")
+            print(f"file    = {in_path}")
+            print(f"compressed   = {info['compressed']} bytes")
+            if info["decompressed"] is not None:
+                print(f"decompressed = {info['decompressed']} bytes")
+                if info["decompressed"]:
+                    ratio = info["compressed"] / info["decompressed"] * 100
+                    print(f"ratio        = {ratio:.1f}%")
+            else:
+                print("decompressed = (frame 未记录)")
+            print(f"zstd_version = {_zstd.version(self.root)}")
+            return 0
+
+        self.die(f"未知 zstd 子命令：{sub}（可用：compress、decompress、check、info）")
+
+    # ---- archive ----
+    def _git_files(self, include_ignored=False):
+        """用 git 引擎拿文件列表；非 git 仓库返回 None。"""
+        if not self.check_git():
+            return None
+        cmd = ["git", "-C", str(self.root), "ls-files", "-z", "--cached", "--others"]
+        if not include_ignored:
+            cmd.append("--exclude-standard")
+        r = subprocess.run(cmd, capture_output=True)
+        if r.returncode != 0:
+            return None
+        items = [p for p in r.stdout.split(b"\0") if p]
+        return [Path(p.decode("utf-8", errors="surrogateescape")) for p in items]
+
+    def _fallback_files(self):
+        """非 git 仓库时的 fallback：简单排除。"""
+        excluded_dirs = {".git", "__pycache__", ".pytest_cache", ".venv", "venv"}
+        excluded_suffix = {".pyc", ".pyo"}
+        out = []
+        for f in self.root.rglob("*"):
+            if not f.is_file():
+                continue
+            if any(d in f.parts for d in excluded_dirs):
+                continue
+            if f.suffix in excluded_suffix:
+                continue
+            if ".bak." in f.name or f.name.endswith(".bak"):
+                continue
+            out.append(f.relative_to(self.root))
+        return out
+
+    def cmd_archive(self, args):
+        import tarfile
+        import tempfile
+
+        positionals, bools, values = self._parse_args(
+            args,
+            bool_flags=("--include-git", "--include-ignored"),
+            value_flags=("--roots",),
+        )
+        if positionals:
+            out_path = self.abs_from_root(positionals[0])
+        else:
+            ts = time.strftime("%Y%m%d-%H%M%S")
+            out_path = self.root / "build/archive" / f"teke-{ts}.tar.zst"
+
+        roots = None
+        if "--roots" in values:
+            roots = [r.strip() for r in values["--roots"].split(",") if r.strip()]
+
+        if roots:
+            files = []
+            for r in roots:
+                rp = self.abs_from_root(r)
+                if rp.is_file():
+                    files.append(rp.relative_to(self.root))
+                elif rp.is_dir():
+                    for f in rp.rglob("*"):
+                        if f.is_file():
+                            files.append(f.relative_to(self.root))
+                else:
+                    self.die(f"--roots 路径不存在：{r}")
+        else:
+            files = self._git_files(include_ignored="--include-ignored" in bools)
+            if files is None:
+                files = self._fallback_files()
+
+        if "--include-git" in bools and (self.root / ".git").is_dir():
+            for f in (self.root / ".git").rglob("*"):
+                if f.is_file():
+                    files.append(f.relative_to(self.root))
+
+        files = sorted(set(files))
+        existing = [f for f in files if (self.root / f).is_file()]
+        skipped = len(files) - len(existing)
+
+        with tempfile.SpooledTemporaryFile(max_size=50 * 1024 * 1024) as tar_buf:
+            with tarfile.open(fileobj=tar_buf, mode="w") as tf:
+                for rel in existing:
+                    try:
+                        tf.add(self.root / rel, arcname=str(rel))
+                    except Exception as e:
+                        print(f"[警告] 跳过 {rel}：{e}", file=sys.stderr)
+            tar_buf.seek(0)
+            tar_data = tar_buf.read()
+
+        try:
+            import zstd as _zstd
+            compressed = _zstd.compress_bytes(self.root, tar_data, level=3)
+        except Exception as e:
+            self.die(f"zstd 压缩失败：{e}")
+
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(compressed)
+        print(f"OK: {out_path}")
+        print(f"  files   = {len(existing)}")
+        print(f"  tar     = {len(tar_data):,} bytes")
+        print(f"  zst     = {len(compressed):,} bytes")
+        if skipped:
+            print(f"  skipped = {skipped} (不存在)")
+        return 0
+
     # ---- pack ----
     def cmd_pack(self, args):
         if len(args) < 2:
@@ -1581,6 +1789,14 @@ Mod：
 打包：
   tk pack <输出.zip> <路径> [路径...]
   tk pack-code <输出.zip>
+
+zstd / 归档：
+  tk zstd compress <in> [out] [--level N]    zstd 压缩（省略 out 时输出 <in>.zst）
+  tk zstd decompress <in> [out]              zstd 解压（省略 out 时去掉 .zst）
+  tk zstd check <in>                         验证完整性并显示压缩率
+  tk zstd info <in>                          显示帧大小与 zstd 版本
+  tk archive [out.tar.zst] [--roots a,b] [--include-ignored] [--include-git]
+                                              按 gitignore 收集项目文件并打为 tar.zst
 
 配置：
   tk config show / get <key> / set <key> <value> / unset <key> / init / path
