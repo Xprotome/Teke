@@ -6,7 +6,7 @@ import argparse, json, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "teke" / "src"), str(ROOT / "ir" / "src"), str(ROOT / "lib" / "fst")]
-from ir_bridge import load_ir_document, save_ir_document, emit_ir_document, parse_teke_document
+from ir_bridge import load_ir_document, save_ir_document, emit_ir_document, parse_teke_document, _validate_document
 from tirb.io import assert_semantic_equal, semantic_projection
 from report import write_report
 
@@ -51,6 +51,25 @@ def build(args):
     print(json.dumps({"modules": len(rows), "records": sum(x["records"] for x in rows), "duration_ms": duration, "output": str(args.out)}, ensure_ascii=False, indent=2))
 
 
+def _emit_roundtrip_teke(document):
+    """Emit a module-specific Teke surface when generic IR omits document data."""
+    if document.get("module_id") == "sounds":
+        from module_ir import sounds
+        return sounds.emit_document(document)
+    return emit_ir_document(document, schema_dir=ROOT / "ir" / "schemas" / "v1")
+
+
+def _parse_roundtrip_teke(module_id, source):
+    """Parse the matching module-specific Teke surface."""
+    schema_dir = ROOT / "ir" / "schemas" / "v1"
+    if module_id == "sounds":
+        from module_ir import sounds
+        document = sounds.parse_document(source)
+        _validate_document(document, schema_dir)
+        return document
+    return parse_teke_document(source, schema_dir=schema_dir)
+
+
 def roundtrip(args):
     started = time.time(); rows = []; args.out.mkdir(parents=True, exist_ok=True)
     selected = set(args.only or [])
@@ -58,10 +77,15 @@ def roundtrip(args):
         name = str(doc["module_id"])
         if selected and name not in selected:
             continue
-        teke_text = emit_ir_document(doc, schema_dir=ROOT / "ir" / "schemas" / "v1")
+        teke_text = _emit_roundtrip_teke(doc)
         teke_path = args.out / (name + ".teke")
         teke_path.write_text(teke_text, encoding="utf-8")
-        parsed = parse_teke_document(teke_text, schema_dir=ROOT / "ir" / "schemas" / "v1")
+        parsed = _parse_roundtrip_teke(name, teke_text)
+        if name == "sounds":
+            source_samples = (doc.get("preservation") or {}).get("sound_samples")
+            parsed_samples = (parsed.get("preservation") or {}).get("sound_samples")
+            if source_samples != parsed_samples:
+                raise SystemExit("sounds Teke round-trip lost sound_samples table")
         try:
             assert_semantic_equal(doc, parsed)
         except Exception as exc:
@@ -83,6 +107,11 @@ def roundtrip(args):
         save_ir_document(parsed, target, project_root=ROOT, tirb_backend=args.backend)
         restored = load_ir_document(target, project_root=ROOT, schema_dir=ROOT / "ir" / "schemas" / "v1")
         assert_semantic_equal(doc, restored)
+        if name == "sounds":
+            source_samples = (doc.get("preservation") or {}).get("sound_samples")
+            restored_samples = (restored.get("preservation") or {}).get("sound_samples")
+            if source_samples != restored_samples:
+                raise SystemExit("sounds TIRB round-trip lost sound_samples table")
         rows.append({"module": name, "records": len(doc.get("records") or []), "input": str(src), "teke": str(teke_path), "tirb": str(target), "status": "PASS"})
         print("%s PASS records=%d" % (name, len(doc.get("records") or [])), flush=True)
     duration = int((time.time() - started) * 1000)

@@ -13002,9 +13002,9 @@ module scripts
 	scripts/game/game_initialization.teke	game_start
 	scripts/game/game_queries.teke	game_get_use_string
 	scripts/game/game_initialization.teke	game_quick_start
-	scripts/misc.teke	get_army_size_from_slider_value
+	scripts/ui.teke	get_army_size_from_slider_value
 	scripts/battle/battle_tactics.teke	spawn_quick_battle_army
-	scripts/misc.teke	player_arrived
+	scripts/party/faction_management.teke	player_arrived
 	scripts/game/game_queries.teke
 		game_set_multiplayer_mission_end
 		game_enable_cheat_menu
@@ -13044,33 +13044,30 @@ module scripts
 		game_get_info_page_note
 		game_get_scene_name
 		game_get_mission_template_name
-	scripts/misc.teke	add_kill_death_counts
+	scripts/multiplayer/player_management.teke	add_kill_death_counts
 	scripts/battle/battle_tactics.teke
 		warn_player_about_auto_team_balance
 		check_team_balance
-	scripts/misc.teke	check_creating_ladder_dust_effect
+	scripts/battle/siege_management.teke	check_creating_ladder_dust_effect
 	scripts/battle/battle_tactics.teke	money_management_after_agent_death
-	scripts/misc.teke	initialize_aristocracy
+	scripts/party/companions.teke	initialize_aristocracy
 	scripts/party/trade.teke	initialize_trade_routes
 	scripts/party/faction_management.teke	initialize_faction_troop_types
-	scripts/misc.teke	initialize_item_info
+	scripts/game/game_initialization.teke	initialize_item_info
 	scripts/party/center_management.teke	initialize_town_arena_info
 	scripts/utility/banners.teke	initialize_banner_info
 	scripts/battle/battle_tactics.teke	initialize_economic_information
-	scripts/misc.teke
-		initialize_all_scene_prop_slots
-		initialize_scene_prop_slots
-		use_item
+	scripts/scene/scene_management.teke	initialize_all_scene_prop_slots
+	scripts/scene/scene_management.teke	initialize_scene_prop_slots
+	scripts/scene/scene_management.teke	use_item
 	scripts/battle/battle_tactics.teke	determine_team_flags
-	scripts/misc.teke
-		calculate_flag_move_time
-		move_death_mode_flags_down
-		move_flag
-		move_headquarters_flags
+	scripts/multiplayer/game_modes.teke	calculate_flag_move_time
+	scripts/multiplayer/game_modes.teke	move_death_mode_flags_down
+	scripts/multiplayer/game_modes.teke	move_flag
+	scripts/multiplayer/game_modes.teke	move_headquarters_flags
 	scripts/battle.teke	set_num_agents_around_flag
-	scripts/misc.teke
-		change_flag_owner
-		move_object_to_nearest_entry_point
+	scripts/multiplayer/game_modes.teke	change_flag_owner
+	scripts/battle/siege_management.teke	move_object_to_nearest_entry_point
 	scripts/battle/battle_tactics.teke	multiplayer_server_on_agent_spawn_common
 	scripts/multiplayer/player_management.teke
 		multiplayer_server_player_joined_common
@@ -13079,26 +13076,23 @@ module scripts
 	scripts/multiplayer/player_management.teke
 		multiplayer_close_gate_if_it_is_open
 		multiplayer_move_moveable_objects_initial_positions
-	scripts/misc.teke	move_belfries_to_their_first_entry_point
+	scripts/battle/siege_management.teke	move_belfries_to_their_first_entry_point
 	scripts/battle/battle_tactics.teke	team_set_score
-	scripts/misc.teke
-		player_set_score
-		player_set_kill_count
-		player_set_death_count
-		set_attached_scene_prop
+	scripts/multiplayer/player_management.teke	player_set_score
+	scripts/multiplayer/player_management.teke	player_set_kill_count
+	scripts/multiplayer/player_management.teke	player_set_death_count
+	scripts/scene/scene_management.teke	set_attached_scene_prop
 	scripts/battle/battle_tactics.teke	set_team_flag_situation
-	scripts/misc.teke
-		start_death_mode
-		calculate_new_death_waiting_time_at_death_mod
-		calculate_number_of_targets_destroyed
-		initialize_objects
-		initialize_objects_clients
+	scripts/multiplayer/game_modes.teke	start_death_mode
+	scripts/multiplayer/game_modes.teke	calculate_new_death_waiting_time_at_death_mod
+	scripts/scene/scene_management.teke	calculate_number_of_targets_destroyed
+	scripts/scene/scene_management.teke	initialize_objects
+	scripts/scene/scene_management.teke	initialize_objects_clients
 	scripts/multiplayer/player_management.teke	show_multiplayer_message
-	scripts/misc.teke
-		get_headquarters_scores
-		draw_this_round
-		check_achievement_last_man_standing
-		find_most_suitable_bot_to_control
+	scripts/multiplayer/game_modes.teke	get_headquarters_scores
+	scripts/multiplayer/game_modes.teke	draw_this_round
+	scripts/multiplayer/game_modes.teke	check_achievement_last_man_standing
+	scripts/multiplayer/game_modes.teke	find_most_suitable_bot_to_control
 	scripts/game/game_queries.teke
 		game_receive_url_response
 		game_get_cheat_mode
@@ -13157,7 +13151,7 @@ module scripts
 		game_event_context_menu_button_clicked
 		game_get_skill_modifier_for_troop
 	scripts/ai.teke	npc_get_troop_wage
-	scripts/misc.teke	setup_talk_info
+	scripts/party/relations.teke	setup_talk_info
 	scripts/party/companions.teke	setup_talk_info_companions
 	scripts/party/party_management.teke	update_party_creation_random_limits
 	scripts/party/trade.teke
@@ -13177,14 +13171,14 @@ module scripts
 	scripts/party/party_management.teke
 		party_calculate_regular_strength
 		party_calculate_strength
-	scripts/misc.teke	loot_player_items
+	scripts/party/party_management.teke	loot_player_items
 	scripts/party/party_management.teke
 		party_calculate_loot
 		calculate_main_party_shares
 		party_give_xp_and_gold
-	scripts/misc.teke	setup_troop_meeting
+	scripts/party/companions.teke	setup_troop_meeting
 	scripts/party/party_management.teke	setup_party_meeting
-	scripts/misc.teke	get_meeting_scene
+	scripts/party/companions.teke	get_meeting_scene
 	scripts/party/party_management.teke
 		party_remove_all_companions
 		party_remove_all_prisoners
@@ -13197,11 +13191,10 @@ module scripts
 		clear_party_group
 		party_add_wounded_members_as_prisoners
 		get_nonempty_party_in_group
-	scripts/misc.teke	collect_prisoners_from_empty_parties
+	scripts/party/party_management.teke	collect_prisoners_from_empty_parties
 	scripts/party/party_management.teke	change_party_morale
-	scripts/misc.teke
-		count_casualties_and_adjust_morale
-		print_casualties_to_s0
+	scripts/battle/battle_results.teke	count_casualties_and_adjust_morale
+	scripts/battle/battle_results.teke	print_casualties_to_s0
 	scripts/party/party_management.teke
 		write_fit_party_members_to_stack_selection
 		remove_fit_party_member_from_stack_selection
@@ -13212,14 +13205,14 @@ module scripts
 		training_ground_sub_routine_2_for_melee_details
 		cf_training_ground_sub_routine_for_training_result
 	scripts/party.teke	print_troop_owned_centers_in_numbers_to_s0
-	scripts/misc.teke	get_random_melee_training_weapon
+	scripts/training/training_ground.teke	get_random_melee_training_weapon
 	scripts/training/training_ground.teke	start_training_at_training_ground
 	scripts/party/party_management.teke	party_count_fit_regulars
 	scripts/battle/battle_tactics.teke	party_count_fit_for_battle
 	scripts/party/party_management.teke	party_count_members_with_full_health
-	scripts/misc.teke	get_stack_with_rank
+	scripts/party/party_management.teke	get_stack_with_rank
 	scripts/party.teke	inflict_casualties_to_party
-	scripts/misc.teke	move_members_with_ratio
+	scripts/party/party_management.teke	move_members_with_ratio
 	scripts/party/faction_management.teke
 		count_parties_of_faction_and_party_type
 		faction_get_number_of_armies
@@ -13235,7 +13228,7 @@ module scripts
 	scripts/party/trade.teke
 		cf_select_random_town_at_peace_with_faction_in_trade_route
 		cf_select_most_profitable_town_at_peace_with_faction_in_trade_route
-	scripts/misc.teke	shuffle_troop_slots
+	scripts/party/party_management.teke	shuffle_troop_slots
 	scripts/quest/quest_management.teke	get_quest
 	scripts/quest.teke
 		get_dynamic_quest
@@ -13260,7 +13253,7 @@ module scripts
 		party_wound_all_members_aux
 		party_wound_all_members
 	scripts/battle/battle_tactics.teke	calculate_battle_advantage
-	scripts/misc.teke	cf_check_enemies_nearby
+	scripts/battle/battle_tactics.teke	cf_check_enemies_nearby
 	scripts/party/center_management.teke	get_heroes_attached_to_center_aux
 	scripts/party.teke	get_heroes_attached_to_center
 	scripts/party/center_management.teke
@@ -13275,18 +13268,17 @@ module scripts
 	scripts/party.teke
 		get_number_of_hero_centers
 		cf_get_random_enemy_center
-	scripts/misc.teke	find_travel_location
+	scripts/party/party_management.teke	find_travel_location
 	scripts/party/relations.teke	get_relation_between_parties
 	scripts/party/party_management.teke	calculate_weekly_party_wage
 	scripts/party/faction_management.teke	calculate_player_faction_wage
-	scripts/misc.teke	calculate_hero_weekly_net_income_and_add_to_wealth
+	scripts/party/trade.teke	calculate_hero_weekly_net_income_and_add_to_wealth
 	scripts/party.teke	cf_reinforce_party
 	scripts/party/faction_management.teke	hire_men_to_kingdom_hero_party
-	scripts/misc.teke
-		get_percentage_with_randomized_round
-		create_cattle_herd
+	scripts/utility/general.teke	get_percentage_with_randomized_round
+	scripts/party/trade.teke	create_cattle_herd
 	scripts/party.teke	buy_cattle_from_village
-	scripts/misc.teke	kill_cattle_from_herd
+	scripts/party/trade.teke	kill_cattle_from_herd
 	scripts/party/faction_management.teke
 		create_kingdom_hero_party
 		create_kingdom_party_if_below_limit
@@ -13303,7 +13295,7 @@ module scripts
 	scripts/battle/siege_management.teke
 		process_sieges
 		lift_siege
-	scripts/misc.teke	process_alarms
+	scripts/events/events.teke	process_alarms
 	scripts/battle/battle_tactics.teke	allow_vassals_to_join_indoor_battle
 	scripts/party/party_management.teke
 		party_set_ai_state
@@ -13330,16 +13322,15 @@ module scripts
 		make_kingdom_hostile_to_player
 	scripts/party/relations.teke	change_player_honor
 	scripts/party/party_management.teke	change_player_party_morale
-	scripts/misc.teke	cf_player_has_item_without_modifier
+	scripts/party/party_management.teke	cf_player_has_item_without_modifier
 	scripts/party/party_management.teke	get_player_party_morale_values
 	scripts/party/faction_management.teke
 		diplomacy_start_war_between_kingdoms
 		diplomacy_party_attacks_neutral
 	scripts/party/party_management.teke	party_calculate_and_set_nearby_friend_enemy_follower_strengths
-	scripts/misc.teke
-		init_ai_calculation
-		recalculate_ais
-		calculate_troop_ai
+	scripts/ai.teke	init_ai_calculation
+	scripts/ai.teke	recalculate_ais
+	scripts/ai.teke	calculate_troop_ai
 	scripts/party/faction_management.teke
 		diplomacy_start_peace_between_kingdoms
 		event_kingdom_make_peace_with_kingdom
@@ -13349,37 +13340,34 @@ module scripts
 	scripts/quest.teke	finish_quest
 	scripts/battle/battle_tactics.teke	get_information_about_troops_position
 	scripts/party/companions.teke	recruit_troop_as_companion
-	scripts/misc.teke
-		setup_random_scene
-		enter_dungeon
-		enter_court
-		setup_meet_lady
-		find_high_ground_around_pos1
+	scripts/scene/scene_management.teke	setup_random_scene
+	scripts/party/party_management.teke	enter_dungeon
+	scripts/party/center_management.teke	enter_court
+	scripts/party/courtship.teke	setup_meet_lady
+	scripts/battle/battle_tactics.teke	find_high_ground_around_pos1
 	scripts/battle/battle_tactics.teke
 		select_battle_tactic
 		select_battle_tactic_aux
 		battle_tactic_init
 		battle_tactic_init_aux
 		calculate_team_powers
-	scripts/misc.teke
-		apply_effect_of_other_people_on_courage_scores
-		apply_death_effect_on_courage_scores
+	scripts/battle/battle_tactics.teke	apply_effect_of_other_people_on_courage_scores
+	scripts/battle/battle_tactics.teke	apply_death_effect_on_courage_scores
 	scripts/ai.teke	decide_run_away_or_not
 	scripts/battle/battle_tactics.teke
 		battle_tactic_apply
 		battle_tactic_apply_aux
 		team_get_class_percentages
-	scripts/misc.teke	get_closest3_distance_of_enemies_at_pos1
+	scripts/battle/battle_tactics.teke	get_closest3_distance_of_enemies_at_pos1
 	scripts/battle/battle_tactics.teke	team_get_average_position_of_enemies
 	scripts/party.teke	search_troop_prisoner_of_party
-	scripts/misc.teke	change_debt_to_troop
+	scripts/party/trade.teke	change_debt_to_troop
 	scripts/quest.teke	abort_quest
 	scripts/quest/quest_management.teke	cf_is_quest_troop
-	scripts/misc.teke
-		check_friendly_kills
-		simulate_retreat
+	scripts/battle/battle_tactics.teke	check_friendly_kills
+	scripts/battle/battle_tactics.teke	simulate_retreat
 	scripts/battle/battle_tactics.teke	simulate_battle_with_agents_aux
-	scripts/misc.teke	map_get_random_position_around_position_within_range
+	scripts/utility/general.teke	map_get_random_position_around_position_within_range
 	scripts/party.teke	get_number_of_unclaimed_centers_by_player
 	scripts/ai.teke	cf_troop_check_troop_is_enemy
 	scripts/party/center_management.teke
@@ -13390,7 +13378,7 @@ module scripts
 	scripts/party/relations.teke
 		troop_write_family_relations_to_s1
 		troop_get_family_relation_to_troop
-	scripts/misc.teke	collect_friendly_parties
+	scripts/party/party_management.teke	collect_friendly_parties
 	scripts/battle.teke
 		encounter_calculate_fit
 		encounter_init_variables
@@ -13398,9 +13386,9 @@ module scripts
 	scripts/battle/battle_tactics.teke
 		cf_get_first_agent_with_troop_id
 		cf_team_get_average_position_of_agents_with_type_to_pos1
-	scripts/misc.teke	cf_turn_windmill_fans
+	scripts/scene/scene_management.teke	cf_turn_windmill_fans
 	scripts/party/party_management.teke	print_party_members
-	scripts/misc.teke	round_value
+	scripts/utility/general.teke	round_value
 	scripts/utility/banners.teke	change_banners_and_chest
 	scripts/battle/siege_management.teke	remove_siege_objects
 	scripts/party/relations.teke	describe_relation_to_s63
@@ -13433,13 +13421,13 @@ module scripts
 	scripts/battle/battle_tactics.teke	team_give_order_from_order_panel
 	scripts/battle.teke	update_order_panel
 	scripts/battle/battle_tactics.teke	update_agent_position_on_map
-	scripts/misc.teke	convert_3d_pos_to_map_pos
+	scripts/utility/general.teke	convert_3d_pos_to_map_pos
 	scripts/battle.teke
 		update_order_flags_on_map
 		update_order_panel_checked_classes
 		update_order_panel_statistics_and_map
 	scripts/party/center_management.teke	set_town_picture
-	scripts/misc.teke	consume_food
+	scripts/party/trade.teke	consume_food
 	scripts/party.teke
 		calculate_troop_score_for_center
 		assign_lords_to_empty_centers
@@ -13467,14 +13455,12 @@ module scripts
 		update_volunteer_troops_in_village
 		update_npc_volunteer_troops_in_village
 	scripts/party/companions.teke	update_companion_candidates_in_taverns
-	scripts/misc.teke
-		update_ransom_brokers
-		update_tavern_travellers
+	scripts/party/trade.teke	update_ransom_brokers
+	scripts/npc/tavern.teke	update_tavern_travellers
 	scripts/party.teke	update_villages_infested_by_bandits
-	scripts/misc.teke
-		update_booksellers
-		update_tavern_minstrels
-		update_other_taverngoers
+	scripts/npc/tavern.teke	update_booksellers
+	scripts/npc/tavern.teke	update_tavern_minstrels
+	scripts/npc/tavern.teke	update_other_taverngoers
 	scripts/party/faction_management.teke
 		update_faction_notes
 		update_faction_political_notes
@@ -13491,37 +13477,33 @@ module scripts
 	scripts/battle/battle_tactics.teke	agent_troop_get_banner_mesh
 	scripts/utility/banners.teke	shield_item_set_banner
 	scripts/battle/battle_tactics.teke	troop_agent_set_banner
-	scripts/misc.teke
-		add_troop_to_cur_tableau
-		add_troop_to_cur_tableau_for_character
-		add_troop_to_cur_tableau_for_inventory
-		add_troop_to_cur_tableau_for_profile
-		add_troop_to_cur_tableau_for_retirement
+	scripts/presentation/tableau.teke	add_troop_to_cur_tableau
+	scripts/presentation/tableau.teke	add_troop_to_cur_tableau_for_character
+	scripts/presentation/tableau.teke	add_troop_to_cur_tableau_for_inventory
+	scripts/presentation/tableau.teke	add_troop_to_cur_tableau_for_profile
+	scripts/presentation/tableau.teke	add_troop_to_cur_tableau_for_retirement
 	scripts/party.teke	add_troop_to_cur_tableau_for_party
-	scripts/misc.teke
-		get_prosperity_text_to_s50
-		spawn_bandits
+	scripts/party/center_management.teke	get_prosperity_text_to_s50
+	scripts/events/events.teke	spawn_bandits
 	scripts/battle.teke	count_mission_casualties_from_agents
 	scripts/party.teke
 		get_max_skill_of_player_party
 		upgrade_hero_party
-	scripts/misc.teke	get_improvement_details
+	scripts/party/center_management.teke	get_improvement_details
 	scripts/battle/battle_tactics.teke	cf_troop_agent_is_alive
 	scripts/party/center_management.teke
 		cf_village_recruit_volunteers_cond
 		village_recruit_volunteers_recruit
-	scripts/misc.teke
-		get_troop_item_amount
-		get_name_from_dna_to_s50
+	scripts/party/party_management.teke	get_troop_item_amount
+	scripts/party/companions.teke	get_name_from_dna_to_s50
 	scripts/party/center_management.teke
 		change_center_prosperity
 		get_center_ideal_prosperity
 	scripts/party/trade.teke	good_price_affects_good_production
 	scripts/party/center_management.teke	get_poorest_village_of_faction
-	scripts/misc.teke
-		troop_add_gold
-		initialize_npcs
-		objectionable_action
+	scripts/party/trade.teke	troop_add_gold
+	scripts/party/companions.teke	initialize_npcs
+	scripts/party/relations.teke	objectionable_action
 	scripts/battle/battle_tactics.teke	post_battle_personality_clash_check
 	scripts/events/events.teke
 		event_player_defeated_enemy_party
@@ -13530,17 +13512,16 @@ module scripts
 		npc_morale
 		retire_companion
 		reduce_companion_morale_for_clash
-	scripts/misc.teke	calculate_ransom_amount_for_troop
+	scripts/party/trade.teke	calculate_ransom_amount_for_troop
 	scripts/party.teke	offer_ransom_amount_to_player_for_prisoners_in_party
 	scripts/events/events.teke	event_hero_taken_prisoner_by_player
-	scripts/misc.teke	cf_check_hero_can_escape_from_player
+	scripts/party/party_management.teke	cf_check_hero_can_escape_from_player
 	scripts/party/party_management.teke	cf_party_remove_random_regular_troop
 	scripts/utility/banners.teke
 		place_player_banner_near_inventory
 		place_player_banner_near_inventory_bms
-	scripts/misc.teke
-		stay_captive_for_hours
-		set_parties_around_player_ignore_player
+	scripts/party/party_management.teke	stay_captive_for_hours
+	scripts/party/party_management.teke	set_parties_around_player_ignore_player
 	scripts/party.teke	randomly_make_prisoner_heroes_escape_from_party
 	scripts/battle/tournament.teke
 		fill_tournament_participants_troop
@@ -13555,62 +13536,58 @@ module scripts
 		end_tournament_fight
 		get_win_amount_for_tournament_bet
 		tournament_place_bet
-	scripts/misc.teke	calculate_amount_of_cattle_can_be_stolen
+	scripts/party/trade.teke	calculate_amount_of_cattle_can_be_stolen
 	scripts/utility/banners.teke
 		draw_banner_to_region
 		get_troop_custom_banner_num_positionings
 		get_custom_banner_charge_type_position_scale_color
 		get_random_custom_banner
 		get_custom_banner_color_from_index
-	scripts/misc.teke
-		cf_check_color_visibility
-		get_next_active_kingdom
+	scripts/ui.teke	cf_check_color_visibility
+	scripts/party/faction_management.teke	get_next_active_kingdom
 	scripts/party.teke	remove_cattles_if_herd_is_close_to_party
-	scripts/misc.teke	get_rumor_to_s61
+	scripts/party/relations.teke	get_rumor_to_s61
 	scripts/ai.teke	lord_comment_to_s43
 	scripts/events/events.teke
 		add_log_entry
 		get_relevant_comment_for_log_entry
-	scripts/misc.teke	get_relevant_comment_to_s42
+	scripts/utility/general.teke	get_relevant_comment_to_s42
 	scripts/party/trade.teke	merchant_road_info_to_s42
 	scripts/battle/battle_tactics.teke	get_manhunt_information_to_s15
-	scripts/misc.teke	rebellion_arguments
+	scripts/party/faction_management.teke	rebellion_arguments
 	scripts/party/faction_management.teke
 		get_culture_with_party_faction_for_music
 		get_culture_with_faction_for_music
-	scripts/misc.teke
-		music_set_situation_with_culture
-		combat_music_set_situation_with_culture
-		play_victorious_sound
+	scripts/audio/music.teke	music_set_situation_with_culture
+	scripts/audio/music.teke	combat_music_set_situation_with_culture
+	scripts/audio/music.teke	play_victorious_sound
 	scripts/battle/tournament.teke	set_items_for_tournament
 	scripts/battle/battle_tactics.teke	custom_battle_end
-	scripts/misc.teke
-		remove_troop_from_prison
-		debug_variables
-		troop_describes_troop_to_s15
-		troop_describes_quarrel_with_troop_to_s14
-		cf_test_lord_incompatibility_to_s17
-		troop_get_romantic_chemistry_with_troop
+	scripts/party/party_management.teke	remove_troop_from_prison
+	scripts/utility/general.teke	debug_variables
+	scripts/party/relations.teke	troop_describes_troop_to_s15
+	scripts/party/relations.teke	troop_describes_quarrel_with_troop_to_s14
+	scripts/party/courtship.teke	cf_test_lord_incompatibility_to_s17
+	scripts/party/courtship.teke	troop_get_romantic_chemistry_with_troop
 	scripts/ai.teke	cf_troop_get_romantic_attraction_to_troop
 	scripts/event.teke	cf_random_political_event
-	scripts/misc.teke	evaluate_realm_stability
+	scripts/party/faction_management.teke	evaluate_realm_stability
 	scripts/battle/battle_tactics.teke	battle_political_consequences
 	scripts/party/faction_management.teke	faction_inflict_war_damage_on_faction
-	scripts/misc.teke	calculate_troop_political_factors_for_liege
+	scripts/party/faction_management.teke	calculate_troop_political_factors_for_liege
 	scripts/ai.teke	cf_troop_can_intrigue
 	scripts/party/relations.teke
 		troop_change_relation_with_troop
 		troop_get_relation_with_troop
 	scripts/party/faction_management.teke	appoint_faction_marshall
 	scripts/party/center_management.teke	center_get_item_consumption
-	scripts/misc.teke	locate_player_minister
+	scripts/party/faction_management.teke	locate_player_minister
 	scripts/ai/lord_ai.teke	lord_get_home_center
 	scripts/party/faction_management.teke	get_kingdom_lady_social_determinants
-	scripts/misc.teke
-		age_troop_one_year
-		add_lady_items
-		init_troop_age
-		assign_troop_love_interests
+	scripts/party/companions.teke	age_troop_one_year
+	scripts/party/courtship.teke	add_lady_items
+	scripts/party/companions.teke	init_troop_age
+	scripts/party/courtship.teke	assign_troop_love_interests
 	scripts/party/faction_management.teke	faction_conclude_feast
 	scripts/party/courtship.teke
 		lady_evaluate_troop_as_suitor
@@ -13619,7 +13596,7 @@ module scripts
 		courtship_event_bride_marry_groom
 	scripts/ai/party_ai.teke	npc_decision_checklist_party_ai
 	scripts/ai/lord_ai.teke	npc_decision_checklist_troop_follow_or_not
-	scripts/misc.teke	find_total_prosperity_score
+	scripts/party/center_management.teke	find_total_prosperity_score
 	scripts/party/center_management.teke
 		calculate_center_assailability_score
 		find_center_to_defend
@@ -13630,57 +13607,50 @@ module scripts
 	scripts/party/faction_management.teke
 		diplomacy_faction_get_diplomatic_status_with_faction
 		faction_follows_controversial_policy
-	scripts/misc.teke	internal_politics_rate_feast_to_s9
+	scripts/party/faction_management.teke	internal_politics_rate_feast_to_s9
 	scripts/party/faction_management.teke	faction_get_adjective_to_s10
-	scripts/misc.teke
-		setup_tavern_attacker
-		activate_tavern_attackers
-		deactivate_tavern_attackers
+	scripts/npc/tavern.teke	setup_tavern_attacker
+	scripts/npc/tavern.teke	activate_tavern_attackers
+	scripts/npc/tavern.teke	deactivate_tavern_attackers
 	scripts/party/center_management.teke	activate_town_guard
-	scripts/misc.teke
-		cf_prisoner_offered_parole
-		neutral_behavior_in_fight
+	scripts/party/party_management.teke	cf_prisoner_offered_parole
+	scripts/battle/battle_tactics.teke	neutral_behavior_in_fight
 	scripts/party/party_management.teke	party_inflict_attrition
 	scripts/ui.teke	add_rumor_string_to_troop_notes
-	scripts/misc.teke
-		character_can_wed_character
-		troop_change_career
+	scripts/party/courtship.teke	character_can_wed_character
+	scripts/party/companions.teke	troop_change_career
 	scripts/party/center_management.teke	center_get_goods_availability
 	scripts/ai.teke	lord_find_alternative_faction
-	scripts/misc.teke
-		set_up_duel_with_troop
-		test_player_for_career_and_marriage_incompatability
-		deduct_casualties_from_garrison
+	scripts/battle/duels.teke	set_up_duel_with_troop
+	scripts/party/courtship.teke	test_player_for_career_and_marriage_incompatability
+	scripts/party/center_management.teke	deduct_casualties_from_garrison
 	scripts/ai.teke	npc_decision_checklist_take_stand_on_issue
 	scripts/party/faction_management.teke	npc_decision_checklist_evaluate_faction_strategy
 	scripts/party/trade.teke	process_player_enterprise
-	scripts/misc.teke
-		replace_scene_items_with_spawn_items_before_ms
-		replace_scene_items_with_spawn_items_after_ms
-		cf_is_melee_weapon_for_tutorial
-		iterate_pointer_arrow
+	scripts/scene/scene_management.teke	replace_scene_items_with_spawn_items_before_ms
+	scripts/scene/scene_management.teke	replace_scene_items_with_spawn_items_after_ms
+	scripts/training/training_ground.teke	cf_is_melee_weapon_for_tutorial
+	scripts/ui.teke	iterate_pointer_arrow
 	scripts/party/center_management.teke
 		find_center_to_attack_alt
 		npc_decision_checklist_evaluate_enemy_center_for_attack
 	scripts/ai/faction_ai.teke	npc_decision_checklist_faction_ai_alt
 	scripts/party/faction_management.teke	faction_last_reconnoitered_center
-	scripts/misc.teke	reduce_exact_number_to_estimate
+	scripts/utility/general.teke	reduce_exact_number_to_estimate
 	scripts/party/center_management.teke	calculate_castle_prosperities_by_using_its_villages
-	scripts/misc.teke
-		initialize_tavern_variables
-		prepare_alley_to_fight
+	scripts/npc/tavern.teke	initialize_tavern_variables
+	scripts/npc/tavern.teke	prepare_alley_to_fight
 	scripts/party/center_management.teke	prepare_town_to_fight
-	scripts/misc.teke
-		change_player_right_to_rule
-		indict_lord_for_treason
+	scripts/party/faction_management.teke	change_player_right_to_rule
+	scripts/party/faction_management.teke	indict_lord_for_treason
 	scripts/party/center_management.teke	give_center_to_faction_while_maintaining_lord
-	scripts/misc.teke	check_concilio_calradi_achievement
+	scripts/game/game_queries.teke	check_concilio_calradi_achievement
 	scripts/party/center_management.teke
 		refresh_center_inventories
 		refresh_center_armories
 		refresh_center_weaponsmiths
 		refresh_center_stables
-	scripts/misc.teke	player_get_value_of_original_items
+	scripts/multiplayer/player_management.teke	player_get_value_of_original_items
 	scripts/multiplayer/player_management.teke
 		multiplayer_ccoop_prepare_spawn_wave
 		multiplayer_ccoop_calculate_round_duration
@@ -13716,19 +13686,18 @@ module scripts
 		multiplayer_ccoop_spawn_player_and_bots
 		multiplayer_set_g_multiplayer_is_game_type_captain
 		cf_multiplayer_can_buy_squad
-	scripts/misc.teke	avarage_of_two_points
+	scripts/utility/general.teke	avarage_of_two_points
 	scripts/multiplayer/player_management.teke
 		multiplayer_ccoop_start_player_and_squad_respawn_period
 		multiplayer_upgrade_player_equipment
 	scripts/party/companions.teke
 		cf_multiplayer_upgrade_companion_equipment
 		mp_spawn_coop_companion
-	scripts/misc.teke
-		coop_generate_item_drop
-		coop_drop_item
-		cf_coop_give_item_to_assigned_group_member
-		add_player_to_cur_tableau_for_coop
-		add_troop_to_cur_tableau_for_coop
+	scripts/multiplayer/coop.teke	coop_generate_item_drop
+	scripts/multiplayer/coop.teke	coop_drop_item
+	scripts/multiplayer/coop.teke	cf_coop_give_item_to_assigned_group_member
+	scripts/presentation/tableau.teke	add_player_to_cur_tableau_for_coop
+	scripts/presentation/tableau.teke	add_troop_to_cur_tableau_for_coop
 
 module simple_triggers
 	triggers/simple/misc.teke
