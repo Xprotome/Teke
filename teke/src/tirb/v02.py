@@ -271,15 +271,27 @@ def encode_record(record, pool, cat, source_line_alias=False):
     out+=encode_value(reduced,pool,cat)
     return bytes(out)
 
-def rebuild_source_alias(record, mode, shapes, opct):
+def _build_alias_to_code(opct):
+    """Build the OPCT alias reverse index, preserving the reader's first-match rule."""
+    alias_to_code = {}
+    for code, aliases in opct.items():
+        for alias, _teke in aliases:
+            alias_to_code.setdefault(alias, code)
+    return alias_to_code
+
+
+def rebuild_source_alias(record, mode, shapes, opct, alias_to_code=None):
+    if alias_to_code is None:
+        alias_to_code = _build_alias_to_code(opct)
+
     def rawcode(op):
         parts=op['opcode'].split('|'); mods=[]
         while parts and parts[0] in ('neg','this_or_next'): mods.append(parts.pop(0))
         base='|'.join(parts)
         flag=(NEG_BIT if 'neg' in mods else 0)|(THIS_OR_NEXT_BIT if 'this_or_next' in mods else 0)
-        for code,aliases in opct.items():
-            if any(a==base for a,_ in aliases): return code|flag
-        raise ValueError('OPCT missing alias '+base)
+        code = alias_to_code.get(base)
+        if code is None: raise ValueError('OPCT missing alias '+base)
+        return code|flag
     def ops_rebuild(ops,shape):
         if len(ops)!=len(shape): raise ValueError('source shape count mismatch')
         out=[]
@@ -333,7 +345,9 @@ def encode_value(v, pool, cat):
         return bytes([TAG_MAP])+uvar(len(items))+b''.join(encode_value(k,pool,cat)+encode_value(x,pool,cat) for k,x in items)
     raise TypeError(type(v))
 
-def decode_value(m,pos,pool,opct):
+def decode_value(m,pos,pool,opct,alias_to_code=None):
+    if alias_to_code is None:
+        alias_to_code = _build_alias_to_code(opct)
     if pos>=len(m): raise ValueError('truncated value')
     tag=m[pos]; pos+=1
     if tag==TAG_NULL:return None,pos
@@ -357,17 +371,17 @@ def decode_value(m,pos,pool,opct):
         if tag==TAG_TYPED and kind==DICT_KIND:
             d={}
             for _ in range(n):
-                k,pos=decode_value(m,pos,pool,opct); v,pos=decode_value(m,pos,pool,opct); d[k]=v
+                k,pos=decode_value(m,pos,pool,opct,alias_to_code); v,pos=decode_value(m,pos,pool,opct,alias_to_code); d[k]=v
             return {'$container':'dict','items':d},pos
         vals=[]
         for _ in range(n):
-            v,pos=decode_value(m,pos,pool,opct); vals.append(v)
+            v,pos=decode_value(m,pos,pool,opct,alias_to_code); vals.append(v)
         if tag==TAG_ARRAY:return vals,pos
         return {'$container':'tuple' if kind==TUPLE_KIND else 'list','items':vals},pos
     if tag==TAG_MAP:
         n,pos=read_uvar(m,pos); d={}
         for _ in range(n):
-            k,pos=decode_value(m,pos,pool,opct); v,pos=decode_value(m,pos,pool,opct); d[k]=v
+            k,pos=decode_value(m,pos,pool,opct,alias_to_code); v,pos=decode_value(m,pos,pool,opct,alias_to_code); d[k]=v
         return d,pos
     if tag==TAG_RECORD:
         if pos>=len(m): raise ValueError('truncated record tag')
@@ -377,8 +391,8 @@ def decode_value(m,pos,pool,opct):
             n,pos=read_uvar(m,pos)
             for _ in range(n):
                 b,pos=get_blob(m,pos); shapes.append(bytes(b))
-        record,pos=decode_value(m,pos,pool,opct)
-        if mode in (1,2,3): record=rebuild_source_alias(record,mode,shapes,opct)
+        record,pos=decode_value(m,pos,pool,opct,alias_to_code)
+        if mode in (1,2,3): record=rebuild_source_alias(record,mode,shapes,opct,alias_to_code)
         elif mode==4:
             record.setdefault('preservation',{})['source_record']={'$tirb_source_line_ref':True}
         return record,pos
@@ -401,7 +415,7 @@ def decode_value(m,pos,pool,opct):
         else: raise ValueError('unknown operation encoding mode')
         n,pos=read_uvar(m,pos); params=[]
         for _ in range(n):
-            x,pos=decode_value(m,pos,pool,opct); params.append(x)
+            x,pos=decode_value(m,pos,pool,opct,alias_to_code); params.append(x)
         order,pos=read_vint(m,pos)
         return {'opcode':opcode,'parameters':params,'source_order':order},pos
     raise ValueError(f'unknown value tag {tag}')
@@ -554,6 +568,7 @@ def read_file(path):
     if pos!=len(sections['META']): raise ValueError('META trailing bytes')
     meta=_meta_from_storage(meta)
     opct,bindings=decode_opct(sections['OPCT'])
+    alias_to_code=_build_alias_to_code(opct)
     rm=memoryview(sections['RIDX']); bm=memoryview(sections['BIDX']); blks=memoryview(sections['BLKS'])
     if len(rm)%16 or len(bm)%40: raise ValueError('bad index sizes')
     blocks=[]
@@ -571,7 +586,7 @@ def read_file(path):
         block,off,n,res=struct.unpack_from('<IIII',rm,p)
         raw,pool,first,count,pool_len=blocks[block]
         start=off
-        val,pos=decode_value(memoryview(raw),start,start_pool(pool),opct)
+        val,pos=decode_value(memoryview(raw),start,start_pool(pool),opct,alias_to_code)
         if pos!=start+n: raise ValueError('record length mismatch')
         records.append(val)
     hydrate_source_line_aliases(meta,records)
