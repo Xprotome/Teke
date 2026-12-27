@@ -561,9 +561,14 @@ case "${1:-help}" in
     ;;
   doctor)
     say "项目目录检查"
-    for p in teke/src teke/tools teke/tests ir/src ir/schemas/v1 ma_reference/warband_native; do
+    for p in teke/src teke/tools teke/tests ir/src ir/schemas/v1; do
       [[ -d "$p" ]] && echo "存在  $p" || echo "缺失  $p"
     done
+    if [[ -d ma_reference/warband_native ]]; then
+      echo "存在  ma_reference/warband_native"
+    else
+      echo "可选输入缺失  ma_reference/warband_native（MA tree 测试/工作流不可用；Native TXT/TIRB 主链路不依赖它）"
+    fi
     say "Python 环境"
     "${PY[@]}" --version
     "${PY[@]}" - <<'PY'
@@ -574,8 +579,17 @@ PY
     say "MSpy 构建依赖"
     if [[ -f ir/build/operation_profile_v0.4.json.gz ]]; then
       echo "可用  ir/build/operation_profile_v0.4.json.gz"
+    elif [[ -f teke/catalogue/operation_profile_v0.4.json.gz ]]; then
+      echo "可用  teke/catalogue/operation_profile_v0.4.json.gz（权威 profile 回退路径）"
     else
-      echo "缺失  ir/build/operation_profile_v0.4.json.gz（MSpy -> IR 需要此权威 opcode profile）"
+      echo "缺失  operation_profile_v0.4.json.gz（ir/build 与 teke/catalogue 均未找到）"
+    fi
+    if [[ -f ir/build/native_target_context_v1.json ]]; then
+      echo "可用  ir/build/native_target_context_v1.json"
+    elif [[ -f vendor/Native/variables.txt ]]; then
+      echo "待生成  native_target_context_v1.json（可运行 tk ir context-build vendor/Native）"
+    else
+      echo "缺失  Native target context，且未找到 vendor/Native/variables.txt"
     fi
     say "Git 状态"
     if check_git; then git status --short --branch; else echo "项目根目录 $ROOT 中没有 Git 仓库。请确认这是实际项目目录；确认无误后再考虑执行 git init。"; fi
@@ -590,6 +604,16 @@ PY
     if [[ -d "$ROOT/vendor/NVsource" && ! -f "$ROOT/ir/build/ms_to_ir_v1_all/scripts.tirb" ]]; then
       say "默认 MSpy TIRB 测试夹具不存在，先从 vendor/NVsource 构建"
       bash "$ROOT/teke-console.sh" ir build-mspy vendor/NVsource ir/build/ms_to_ir_v1_all --force
+    fi
+    # MS -> Native compiler tests and Items verification both consume the
+    # frozen Native global-variable slot table. Ensure it exists regardless
+    # of whether a previous Items acceptance artifact happens to be present.
+    if [[ -d "$ROOT/vendor/Native" && ! -f "$ROOT/ir/build/native_target_context_v1.json" ]]; then
+      if [[ -f "$ROOT/vendor/Native/variables.txt" ]]; then
+        bash "$ROOT/teke-console.sh" ir context-build vendor/Native
+      else
+        die "测试需要 ir/build/native_target_context_v1.json；且 vendor/Native/variables.txt 不存在，无法自动构建。"
+      fi
     fi
     if [[ -d "$ROOT/vendor/Native" && -d "$ROOT/vendor/NVsource" && ! -f "$ROOT/ir/build/ms_to_ir_v1_normalized/items.ir.json" ]]; then
       bash "$ROOT/teke-console.sh" ir items-verify
@@ -752,6 +776,15 @@ PY
     ;;
   ir-items-verify)
     shift
+    # Keep the command safe when invoked directly, not only through `tk test`.
+    if [[ ! -f "$ROOT/ir/build/native_target_context_v1.json" ]]; then
+      if [[ -f "$ROOT/vendor/Native/variables.txt" ]]; then
+        say "Native target context 不存在，先从 vendor/Native/variables.txt 构建"
+        py_run "$ROOT/ir/tools/build_native_target_context.py" "$ROOT/vendor/Native"
+      else
+        die "缺少 ir/build/native_target_context_v1.json，且 vendor/Native/variables.txt 不存在。请先运行 tk ir context-build <Native目录>。"
+      fi
+    fi
     say "重建 Items MS/TXT 归一化验收切片"
     py_run "$ROOT/ir/tools/verify_items_native_ms_txt.py"
     ;;

@@ -566,3 +566,99 @@ console_event:
     duration_seconds = 5.218000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T00:12:39+08:00"
+    command = "ir compile build/bench_28f1020/ir build/bench_28f1020/txt --sidecar-dir vendor/Native"
+    arguments_json = "[\"ir\", \"compile\", \"build/bench_28f1020/ir\", \"build/bench_28f1020/txt\", \"--sidecar-dir\", \"vendor/Native\"]"
+    exit_code = 1
+    duration_seconds = 0.406000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T00:17:24+08:00"
+    command = "doctor"
+    arguments_json = "[\"doctor\"]"
+    exit_code = 0
+    duration_seconds = 0.484000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T00:17:26+08:00"
+    command = "status"
+    arguments_json = "[\"status\"]"
+    exit_code = 0
+    duration_seconds = 0.297000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T00:17:38+08:00"
+    command = "ir build-txt vendor/Native ir/build/txt_to_ir_v1_all"
+    arguments_json = "[\"ir\", \"build-txt\", \"vendor/Native\", \"ir/build/txt_to_ir_v1_all\"]"
+    exit_code = 0
+    duration_seconds = 10.641000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T00:17:51+08:00"
+    command = "ir build-mspy vendor/NVsource ir/build/ms_to_ir_v1_all --force"
+    arguments_json = "[\"ir\", \"build-mspy\", \"vendor/NVsource\", \"ir/build/ms_to_ir_v1_all\", \"--force\"]"
+    exit_code = 0
+    duration_seconds = 12.625000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T00:17:52+08:00"
+    command = "ir items-verify"
+    arguments_json = "[\"ir\", \"items-verify\"]"
+    exit_code = 1
+    duration_seconds = 0.734000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T00:17:52+08:00"
+    command = "test --all"
+    arguments_json = "[\"test\", \"--all\"]"
+    exit_code = 1
+    duration_seconds = 26.000000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T00:19:15+08:00"
+    command = "ir build-txt vendor/Native build/bench_28f1020/native_tirb"
+    arguments_json = "[\"ir\", \"build-txt\", \"vendor/Native\", \"build/bench_28f1020/native_tirb\"]"
+    exit_code = 0
+    duration_seconds = 10.500000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T00:19:47+08:00"
+    command = "ir tirb-roundtrip build/bench_28f1020/native_tirb build/bench_28f1020/teke_roundtrip"
+    arguments_json = "[\"ir\", \"tirb-roundtrip\", \"build/bench_28f1020/native_tirb\", \"build/bench_28f1020/teke_roundtrip\"]"
+    exit_code = 0
+    duration_seconds = 29.468000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T00:19:54+08:00"
+    command = "ir compile build/bench_28f1020/teke_roundtrip build/bench_28f1020/compiled_txt --sidecar-dir vendor/Native"
+    arguments_json = "[\"ir\", \"compile\", \"build/bench_28f1020/teke_roundtrip\", \"build/bench_28f1020/compiled_txt\", \"--sidecar-dir\", \"vendor/Native\"]"
+    exit_code = 1
+    duration_seconds = 5.922000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T00:20:50+08:00"
+    command = "ir build-txt build/bench_28f1020/compiled_txt build/bench_28f1020/compiled_reparse_tirb"
+    arguments_json = "[\"ir\", \"build-txt\", \"build/bench_28f1020/compiled_txt\", \"build/bench_28f1020/compiled_reparse_tirb\"]"
+    exit_code = 1
+    duration_seconds = 10.484000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T00:20:52+08:00"
+    command = "ir compare build/bench_28f1020/native_tirb build/bench_28f1020/compiled_reparse_tirb --out build/bench_28f1020/compare.json"
+    arguments_json = "[\"ir\", \"compare\", \"build/bench_28f1020/native_tirb\", \"build/bench_28f1020/compiled_reparse_tirb\", \"--out\", \"build/bench_28f1020/compare.json\"]"
+    exit_code = 2
+    duration_seconds = 0.156000
+    python = "Python 3.11.9"
+    output_mode = "full"
