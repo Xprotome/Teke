@@ -798,3 +798,83 @@ console_event:
     duration_seconds = 0.703000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T21:58:46+08:00"
+    command = "config set warband D:/Games/MBW"
+    arguments_json = "[\"config\", \"set\", \"warband\", \"D:/Games/MBW\"]"
+    exit_code = 0
+    duration_seconds = 0.031000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T21:58:46+08:00"
+    command = "config set paths.native vendor/Native"
+    arguments_json = "[\"config\", \"set\", \"paths.native\", \"vendor/Native\"]"
+    exit_code = 0
+    duration_seconds = 0.031000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T21:58:47+08:00"
+    command = "config set paths.nvsource vendor/NVsource"
+    arguments_json = "[\"config\", \"set\", \"paths.nvsource\", \"vendor/NVsource\"]"
+    exit_code = 0
+    duration_seconds = 0.032000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T21:58:48+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.031000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T21:59:08+08:00"
+    command = "ir build-txt --force"
+    arguments_json = "[\"ir\", \"build-txt\", \"--force\"]"
+    exit_code = 0
+    duration_seconds = 19.922000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T21:59:33+08:00"
+    command = "ir build-mspy --force"
+    arguments_json = "[\"ir\", \"build-mspy\", \"--force\"]"
+    exit_code = 0
+    duration_seconds = 23.687000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T21:59:55+08:00"
+    command = "help"
+    arguments_json = "[\"help\"]"
+    exit_code = 0
+    duration_seconds = 0.047000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T21:59:56+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.047000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T22:00:45+08:00"
+    command = "ir build-txt vendor/Native build/x --force"
+    arguments_json = "[\"ir\", \"build-txt\", \"vendor/Native\", \"build/x\", \"--force\"]"
+    exit_code = 0
+    duration_seconds = 48.656000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-27T22:01:42+08:00"
+    command = "ir build-mspy vendor/NVsource build/y --force"
+    arguments_json = "[\"ir\", \"build-mspy\", \"vendor/NVsource\", \"build/y\", \"--force\"]"
+    exit_code = 0
+    duration_seconds = 56.656000
+    python = "Python 3.11.9"
+    output_mode = "full"

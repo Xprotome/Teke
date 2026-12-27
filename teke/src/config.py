@@ -200,3 +200,63 @@ def resolve_python(root=None):
         except Exception:
             continue
     return ["python"]
+
+# === path helpers ===
+
+def _resolve_rel(root, raw, default):
+    if raw is None or raw == "":
+        raw = default
+    p = Path(raw)
+    return p if p.is_absolute() else (root / p)
+
+
+def get_warband_path(root):
+    raw = get_config(root, "warband")
+    if not raw:
+        return None
+    p = Path(raw)
+    return p if p.is_absolute() else (root / p)
+
+
+def get_native_path(root):
+    """paths.native > warband/Native > vendor/Native"""
+    raw = get_config(root, "paths.native")
+    if raw:
+        p = Path(raw)
+        return p if p.is_absolute() else (root / p)
+    wb = get_warband_path(root)
+    if wb is not None:
+        cand = wb / "Native"
+        if cand.is_dir():
+            return cand
+    return root / "vendor/Native"
+
+
+def get_nvsource_path(root):
+    raw = get_config(root, "paths.nvsource")
+    if raw:
+        p = Path(raw)
+        return p if p.is_absolute() else (root / p)
+    wb = get_warband_path(root)
+    if wb is not None:
+        cand = wb / "NVsource"
+        if cand.is_dir():
+            return cand
+    return root / "vendor/NVsource"
+
+
+def get_catalogue_dir(root):
+    return _resolve_rel(root, get_config(root, "paths.catalogue"), "teke/catalogue")
+
+
+def get_tirb_backend(root):
+    return get_config(root, "backend.tirb") or "auto"
+
+
+def get_console_flag(root, name, default=False):
+    v = get_config(root, f"console.{name}")
+    if isinstance(v, bool):
+        return v
+    if isinstance(v, str):
+        return v.strip().lower() in ("true", "1", "yes", "on")
+    return default

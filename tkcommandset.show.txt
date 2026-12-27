@@ -44,3 +44,8 @@ tk --time <command>       # 显示耗时
 tk --verbose <command>    # 显示原始 stdout
 
 
+git archive \
+  --format=zip \
+  --prefix=Teke-bc65d99/ \
+  --output=../Teke-bc65d99.zip \
+  bc65d99
