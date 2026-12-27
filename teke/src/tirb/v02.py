@@ -83,11 +83,14 @@ class Catalogue:
         self.profile=json.loads(gzip.decompress(self.profile_raw))
         self.syntax_raw=syntax_path.read_bytes()
         wb=openpyxl.load_workbook(syntax_path,read_only=True,data_only=True)
-        ws=wb['全量细化映射']; rows=ws.iter_rows(values_only=True); headers=next(rows)
-        self.syntax={}
-        for row in rows:
-            if not row or not row[0]: continue
-            d=dict(zip(headers,row)); self.syntax[str(d['source_name'])]=d
+        try:
+            ws=wb['全量细化映射']; rows=ws.iter_rows(values_only=True); headers=next(rows)
+            self.syntax={}
+            for row in rows:
+                if not row or not row[0]: continue
+                d=dict(zip(headers,row)); self.syntax[str(d['source_name'])]=d
+        finally:
+            wb.close()
         self.cat_sha=hashlib.sha256(self.cat_raw).digest()
         self.profile_sha=hashlib.sha256(self.profile_raw).digest()
         self.syntax_sha=hashlib.sha256(self.syntax_raw).digest()

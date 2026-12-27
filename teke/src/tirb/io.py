@@ -15,9 +15,11 @@ def _project_root(root=None):
     # .../teke/src/tirb/io.py -> project root
     return Path(__file__).resolve().parents[3]
 
-def _catalogue(root=None, syntax_path=None):
-    root = _project_root(root)
-    syntax = Path(syntax_path).resolve() if syntax_path else root / 'teke' / 'catalogue' / 'Teke_Operation_Syntax.xlsx'
+@lru_cache(maxsize=4)
+def _catalogue_cached(root_key, syntax_key):
+    """Load one immutable Catalogue per project/workbook pair per process."""
+    root = Path(root_key)
+    syntax = Path(syntax_key)
     if not syntax.is_file():
         raise TIRBError('Teke Operation Syntax workbook not found: %s' % syntax)
     # wired by wire_config_profile.sh: env > config > 默认路径
@@ -52,6 +54,11 @@ def _catalogue(root=None, syntax_path=None):
     if not any(p.is_file() for p in _ops_candidates):
         raise TIRBError('existing operations.json.gz catalogue not found')
     return Catalogue(root, syntax)
+
+def _catalogue(root=None, syntax_path=None):
+    root = _project_root(root).resolve()
+    syntax = Path(syntax_path).resolve() if syntax_path else (root / 'teke' / 'catalogue' / 'Teke_Operation_Syntax.xlsx').resolve()
+    return _catalogue_cached(str(root), str(syntax))
 
 def load_document(path, *, root=None, syntax_path=None):
     path = Path(path)

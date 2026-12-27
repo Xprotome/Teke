@@ -1,0 +1,100 @@
+diff --git a/teke/src/tirb/io.py b/teke/src/tirb/io.py
+index 83eff44..1434239 100644
+--- a/teke/src/tirb/io.py
++++ b/teke/src/tirb/io.py
+@@ -15,9 +15,11 @@ def _project_root(root=None):
+     # .../teke/src/tirb/io.py -> project root
+     return Path(__file__).resolve().parents[3]
+ 
+-def _catalogue(root=None, syntax_path=None):
+-    root = _project_root(root)
+-    syntax = Path(syntax_path).resolve() if syntax_path else root / 'teke' / 'catalogue' / 'Teke_Operation_Syntax.xlsx'
++@lru_cache(maxsize=4)
++def _catalogue_cached(root_key, syntax_key):
++    """Load one immutable Catalogue per project/workbook pair per process."""
++    root = Path(root_key)
++    syntax = Path(syntax_key)
+     if not syntax.is_file():
+         raise TIRBError('Teke Operation Syntax workbook not found: %s' % syntax)
+     # wired by wire_config_profile.sh: env > config > 默认路径
+@@ -53,6 +55,11 @@ def _catalogue(root=None, syntax_path=None):
+         raise TIRBError('existing operations.json.gz catalogue not found')
+     return Catalogue(root, syntax)
+ 
++def _catalogue(root=None, syntax_path=None):
++    root = _project_root(root).resolve()
++    syntax = Path(syntax_path).resolve() if syntax_path else (root / 'teke' / 'catalogue' / 'Teke_Operation_Syntax.xlsx').resolve()
++    return _catalogue_cached(str(root), str(syntax))
++
+ def load_document(path, *, root=None, syntax_path=None):
+     path = Path(path)
+     if path.suffix.lower() == '.tirb':
+diff --git a/teke/src/tirb/v02.py b/teke/src/tirb/v02.py
+index 6e39a17..f27b94e 100644
+--- a/teke/src/tirb/v02.py
++++ b/teke/src/tirb/v02.py
+@@ -83,11 +83,14 @@ class Catalogue:
+         self.profile=json.loads(gzip.decompress(self.profile_raw))
+         self.syntax_raw=syntax_path.read_bytes()
+         wb=openpyxl.load_workbook(syntax_path,read_only=True,data_only=True)
+-        ws=wb['全量细化映射']; rows=ws.iter_rows(values_only=True); headers=next(rows)
+-        self.syntax={}
+-        for row in rows:
+-            if not row or not row[0]: continue
+-            d=dict(zip(headers,row)); self.syntax[str(d['source_name'])]=d
++        try:
++            ws=wb['全量细化映射']; rows=ws.iter_rows(values_only=True); headers=next(rows)
++            self.syntax={}
++            for row in rows:
++                if not row or not row[0]: continue
++                d=dict(zip(headers,row)); self.syntax[str(d['source_name'])]=d
++        finally:
++            wb.close()
+         self.cat_sha=hashlib.sha256(self.cat_raw).digest()
+         self.profile_sha=hashlib.sha256(self.profile_raw).digest()
+         self.syntax_sha=hashlib.sha256(self.syntax_raw).digest()
+diff --git a/teke/tools/tirb_workflow.py b/teke/tools/tirb_workflow.py
+index 51bbe3e..770d124 100644
+--- a/teke/tools/tirb_workflow.py
++++ b/teke/tools/tirb_workflow.py
+@@ -11,12 +11,21 @@ from tirb.io import assert_semantic_equal, semantic_projection
+ from report import write_report
+ 
+ 
+-def documents_in(directory: Path):
++def documents_in(directory: Path, only=None):
+     files = sorted(directory.glob("*.tirb"))
+     if not files:
+         files = sorted(directory.glob("*.ir.json"))
+     if not files:
+         raise SystemExit("IR directory contains neither *.tirb nor compatibility *.ir.json: %s" % directory)
++
++    # Canonical IR files are named <module_id>.tirb / <module_id>.ir.json.
++    # Filter by that stable filename convention before parsing and schema validation.
++    selected = set(only or [])
++    if selected:
++        files = [path for path in files if (
++            path.stem if path.name.endswith(".tirb") else path.name[:-len(".ir.json")]
++        ) in selected]
++
+     for path in files:
+         yield path, load_ir_document(path, project_root=ROOT, schema_dir=ROOT / "ir" / "schemas" / "v1")
+ 
+@@ -24,7 +33,7 @@ def documents_in(directory: Path):
+ def build(args):
+     started = time.time(); rows = []; args.out.mkdir(parents=True, exist_ok=True)
+     selected = set(args.only or [])
+-    for src, doc in documents_in(args.input):
++    for src, doc in documents_in(args.input, selected):
+         name = str(doc["module_id"])
+         if selected and name not in selected:
+             continue
+@@ -45,7 +54,7 @@ def build(args):
+ def roundtrip(args):
+     started = time.time(); rows = []; args.out.mkdir(parents=True, exist_ok=True)
+     selected = set(args.only or [])
+-    for src, doc in documents_in(args.input):
++    for src, doc in documents_in(args.input, selected):
+         name = str(doc["module_id"])
+         if selected and name not in selected:
+             continue
