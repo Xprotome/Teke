@@ -255,8 +255,11 @@ def hydrate_source_line_aliases(meta, records):
         next_line=next((n for n in starts[i+1:] if isinstance(n,int) and n>line),len(lines)+1)
         pres['source_record']='\n'.join(lines[line-1:next_line-1])
 
-def encode_record(record, pool, cat, source_line_alias=False):
-    mode,shapes=build_source_alias(record,cat)
+def encode_record(record, pool, cat, source_line_alias=False, source_alias=None):
+    if source_alias is None:
+        mode,shapes=build_source_alias(record,cat)
+    else:
+        mode,shapes=source_alias
     if mode==0 and source_line_alias:
         mode,shapes=4,[]
     if mode==0:
@@ -512,20 +515,24 @@ def write_file(doc,path,cat,block_records=BLOCK_RECORDS,compression_level=6):
             for x in v: find_ops(x)
     find_ops(records)
     opct_raw,alias_indices,opct=encode_opct(all_names,cat)
+    global_alias_index={(code,base):i for code,amap in alias_indices.items() for base,i in amap.items()}
     compressed_blocks=[]; bidx=[]; ridx=[]; block_start=0; pooled_entries=0; alias_modes=Counter()
     for bi in range(0,len(records),block_records):
         chunk=records[bi:bi+block_records]
         strings,index=build_string_pool(chunk,cat)
         pooled_entries+=len(strings)
+        chunk_aliases=[]
         for ri,_rec in enumerate(chunk,bi):
-            _mode=build_source_alias(_rec,cat)[0]
+            source_alias=build_source_alias(_rec,cat)
+            chunk_aliases.append(source_alias)
+            _mode=source_alias[0]
             if _mode==0 and ri in source_line_aliases: _mode=4
             alias_modes[_mode]+=1
-        # Alias indexes are local to OPCT's code entry.
-        pool={'strings':strings,'index':index,'alias_index':{(code,base):i for code,amap in alias_indices.items() for base,i in amap.items()}}
+        pool={'strings':strings,'index':index,'alias_index':global_alias_index}
         sp=enc_pool(strings); rec_data=bytearray(); local_idx=[]
-        for ri,rec in enumerate(chunk,bi):
-            enc=encode_record(rec,pool,cat,ri in source_line_aliases); local_idx.append((len(rec_data),len(enc))); rec_data.extend(enc)
+        for local_i,rec in enumerate(chunk):
+            ri=bi+local_i
+            enc=encode_record(rec,pool,cat,ri in source_line_aliases,chunk_aliases[local_i]); local_idx.append((len(rec_data),len(enc))); rec_data.extend(enc)
         raw=sp+bytes(rec_data)
         comp=zlib.compress(raw,compression_level)
         off=sum(len(x) for x in compressed_blocks)
