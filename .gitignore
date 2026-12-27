@@ -90,7 +90,7 @@ fix_*.sh
 Thumbs.db
 desktop.ini
 *.lnk
-
+*.patch
 /lib/fst/fstc.exe
 ```
 
