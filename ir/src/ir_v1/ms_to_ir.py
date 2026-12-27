@@ -216,7 +216,12 @@ def build_document(entry):
     return doc
 
 
-def run():
+def run(on_document=None):
+    """Build module IR; optionally visit each document after schema validation.
+
+    The callback runs before the document is serialized and is not included in
+    the generated report or output files.
+    """
     import fastjsonschema
     reg=json.loads((SCHEMA_DIR/"module_registry.json").read_text(encoding="utf-8"))
     OUT_DIR.mkdir(parents=True,exist_ok=True)
@@ -229,6 +234,8 @@ def run():
             schema=json.loads((SCHEMA_DIR/(mid+".schema.json")).read_text(encoding="utf-8"))
             validator=fastjsonschema.compile(schema)
             validator(doc)
+            if on_document is not None:
+                on_document(doc)
             path=OUT_DIR/(mid+".ir.json")
             path.write_text(json.dumps(doc,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
             result.update(status="schema_validated",record_count=len(doc["records"]),output=str(path),sha256=hashlib.sha256(path.read_bytes()).hexdigest())
