@@ -135,16 +135,12 @@ def main() -> int:
         import ir_v1.ms_to_ir as ms_to_ir
         ms_to_ir.CAPTURE_DIR = capture
         ms_to_ir.OUT_DIR = temp_ir
-        report = ms_to_ir.run()
-        summary = report.get("summary", {})
-        if summary.get("total") != 27 or summary.get("schema_validated") != 27 or summary.get("failed") != 0:
-            raise RuntimeError("MSpy IR build incomplete; report: " + json.dumps(summary, ensure_ascii=False))
-
-        # Scan generated operation labels: an empty/incomplete opcode profile
-        # must not silently yield unknown_opcode_* records.
+        # Scan each validated in-memory document before it is serialized. This
+        # preserves the all-modules-before-TIRB guard without reopening and
+        # parsing all 27 JSON files in a separate pass.
         unknown = 0
-        for path in temp_ir.glob("*.ir.json"):
-            doc = json.loads(path.read_text(encoding="utf-8"))
+        def scan_unknown_opcodes(doc):
+            nonlocal unknown
             stack = [doc]
             while stack:
                 value = stack.pop()
@@ -155,6 +151,11 @@ def main() -> int:
                     stack.extend(value.values())
                 elif isinstance(value, list):
                     stack.extend(value)
+
+        report = ms_to_ir.run(on_document=scan_unknown_opcodes)
+        summary = report.get("summary", {})
+        if summary.get("total") != 27 or summary.get("schema_validated") != 27 or summary.get("failed") != 0:
+            raise RuntimeError("MSpy IR build incomplete; report: " + json.dumps(summary, ensure_ascii=False))
         if unknown:
             raise RuntimeError(f"{unknown} operation entries remain unresolved; check {OP_PROFILE}")
 
