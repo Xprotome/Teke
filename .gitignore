@@ -30,6 +30,7 @@ venv/
 /build/
 /dist/
 /ir/recovered/
+ir/*
 
 # IR build: preserve currently required build dependencies
 /ir/build/*
@@ -40,8 +41,8 @@ venv/
 # External source baselines
 # ==================================================
 
-/vendor/*
-!/vendor/README.md
+vendor/*
+
 
 /ma_reference/*
 !/ma_reference/README.md

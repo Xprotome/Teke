@@ -1,0 +1,5 @@
+# Shell entry points must remain executable by MSYS/Git Bash and POSIX shells.
+*.sh text eol=lf
+# Keep source files platform-neutral across Windows and POSIX checkouts.
+*.c text eol=lf
+*.h text eol=lf
