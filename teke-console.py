@@ -22,6 +22,13 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
+# 强制 stdout/stderr 为 UTF-8（Windows 默认 GBK 会导致中文输出乱码）
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
 CONSOLE_VERSION = "5.0"
 PYTHON_CANDIDATES = [["python"], ["python3"], ["py", "-3"]]
 
@@ -528,10 +535,13 @@ class Console:
 
     def cmd_doctor(self, args):
         self.say("项目目录检查")
-        for p in ("teke/src", "teke/tools", "teke/tests", "ir/src",
-                  "ir/schemas/v1", "ma_reference/warband_native"):
+        for p in ("teke/src", "teke/tools", "teke/tests", "ir/src", "ir/schemas/v1"):
             exists = (self.root / p).is_dir()
             print(f"{'存在' if exists else '缺失'}  {p}")
+        if (self.root / "ma_reference/warband_native").is_dir():
+            print("存在  ma_reference/warband_native")
+        else:
+            print("可选输入缺失  ma_reference/warband_native（MA tree 测试/工作流不可用；Native TXT/TIRB 主链路不依赖它）")
         self.say("Python 环境")
         print(self.python_version)
         try:
@@ -542,11 +552,18 @@ class Console:
         except Exception:
             pass
         self.say("MSpy 构建依赖")
-        p = self.root / "ir/build/operation_profile_v0.4.json.gz"
-        if p.is_file():
+        if (self.root / "ir/build/operation_profile_v0.4.json.gz").is_file():
             print("可用  ir/build/operation_profile_v0.4.json.gz")
+        elif (self.root / "teke/catalogue/operation_profile_v0.4.json.gz").is_file():
+            print("可用  teke/catalogue/operation_profile_v0.4.json.gz（权威 profile 回退路径）")
         else:
-            print("缺失  ir/build/operation_profile_v0.4.json.gz（MSpy -> IR 需要此权威 opcode profile）")
+            print("缺失  operation_profile_v0.4.json.gz（ir/build 与 teke/catalogue 均未找到）")
+        if (self.root / "ir/build/native_target_context_v1.json").is_file():
+            print("可用  ir/build/native_target_context_v1.json")
+        elif (self.root / "vendor/Native/variables.txt").is_file():
+            print("待生成  native_target_context_v1.json（可运行 tk ir context-build vendor/Native）")
+        else:
+            print("缺失  Native target context，且未找到 vendor/Native/variables.txt")
         self.say("Git 状态")
         if self.check_git():
             subprocess.run(["git", "status", "--short", "--branch"])
@@ -752,6 +769,14 @@ class Console:
            not (self.root / "ir/build/ms_to_ir_v1_all/scripts.tirb").is_file():
             self.say("默认 MSpy TIRB 测试夹具不存在，先从 vendor/NVsource 构建")
             self.cmd_ir_build_mspy(["vendor/NVsource", "ir/build/ms_to_ir_v1_all", "--force"])
+        # MS -> Native compiler tests and Items verification both consume the
+        # frozen Native global-variable slot table.
+        if (self.root / "vendor/Native").is_dir() and \
+           not (self.root / "ir/build/native_target_context_v1.json").is_file():
+            if (self.root / "vendor/Native/variables.txt").is_file():
+                self.cmd_ir_context_build(["vendor/Native"])
+            else:
+                self.die("测试需要 ir/build/native_target_context_v1.json；且 vendor/Native/variables.txt 不存在，无法自动构建。")
         if (self.root / "vendor/Native").is_dir() and \
            (self.root / "vendor/NVsource").is_dir() and \
            not (self.root / "ir/build/ms_to_ir_v1_normalized/items.ir.json").is_file():
@@ -1011,6 +1036,13 @@ class Console:
         return 0
 
     def cmd_ir_items_verify(self, args):
+        # Keep the command safe when invoked directly, not only through `tk test`.
+        if not (self.root / "ir/build/native_target_context_v1.json").is_file():
+            if (self.root / "vendor/Native/variables.txt").is_file():
+                self.say("Native target context 不存在，先从 vendor/Native/variables.txt 构建")
+                self.cmd_ir_context_build(["vendor/Native"])
+            else:
+                self.die("缺少 ir/build/native_target_context_v1.json，且 vendor/Native/variables.txt 不存在。请先运行 tk ir context-build <Native目录>。")
         self.say("重建 Items MS/TXT 归一化验收切片")
         rc = self.py_run([str(self.root / "ir/tools/verify_items_native_ms_txt.py")])
         if rc != 0:

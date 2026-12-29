@@ -942,3 +942,35 @@ console_event:
     duration_seconds = 0.031000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-29T15:11:43+08:00"
+    command = "doctor"
+    arguments_json = "[\"doctor\"]"
+    exit_code = 0
+    duration_seconds = 0.063000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-29T15:13:11+08:00"
+    command = "doctor"
+    arguments_json = "[\"doctor\"]"
+    exit_code = 0
+    duration_seconds = 0.062000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-29T15:13:11+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.031000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-29T15:13:12+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.046000
+    python = "Python 3.11.9"
+    output_mode = "full"
