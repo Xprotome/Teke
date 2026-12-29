@@ -114,3 +114,6 @@ desktop.ini
 # 合并支线
 #
 #
+
+# === FST C build artifacts (keep .gitkeep) ===
+/lib/fst/native/*/

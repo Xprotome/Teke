@@ -9,4 +9,4 @@ teke_config:
     python:
         executable = "python"
     mainout = "build/main"
-    warband = "D:/Games/MBW"
+    warband = "D:/Games/MountBlade Warband"

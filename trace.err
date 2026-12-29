@@ -1,0 +1,23 @@
+
+[trace:subprocess]
+    teke/src/ir_bridge.py:save_ir_document × 27 (30.270s cum, 0.081s self)
+    teke/src/tirb/io.py:save_document × 27 (30.187s cum, 0.001s self)
+    teke/src/tirb/io.py:_catalogue × 27 (21.773s cum, 0.001s self)
+    teke/src/tirb/v02.py:__init__ × 27 (21.751s cum, 0.159s self)
+    ir/src/ir_v1/ms_to_ir.py:run × 1 (11.882s cum, 0.020s self)
+    teke/src/tirb/v02.py:write_file × 27 (8.411s cum, 0.036s self)
+    teke/src/ir_bridge.py:load_ir_document × 27 (7.184s cum, 0.000s self)
+    teke/src/tirb/io.py:load_document × 27 (7.184s cum, 0.001s self)
+    teke/src/tirb/v02.py:read_file × 27 (7.182s cum, 0.020s self)
+    teke/src/tirb/v02.py:decode_value × 1043252 (7.042s cum, 1.385s self)
+    teke/src/tirb/v02.py:rebuild_source_alias × 6762 (4.726s cum, 0.010s self)
+    teke/src/tirb/v02.py:ops_rebuild × 6131 (4.714s cum, 0.074s self)
+    teke/src/tirb/v02.py:encode_record × 12815 (4.641s cum, 0.033s self)
+    teke/src/tirb/v02.py:rawcode × 46907 (4.629s cum, 1.689s self)
+    teke/src/tirb/v02.py:encode_value × 1030437 (4.381s cum, 1.830s self)
+    teke/src/tirb/v02.py:<genexpr> × 311777 (4.290s cum, 0.161s self)
+    teke/src/tirb/v02.py:build_string_pool × 213 (2.011s cum, 0.081s self)
+    teke/src/tirb/v02.py:walk_strings × 1171248 (1.835s cum, 1.002s self)
+    teke/src/tirb/v02.py:<genexpr> × 220398 (1.658s cum, 0.058s self)
+    teke/src/tirb/v02.py:<genexpr> × 14703356 (1.290s cum, 1.290s self)
+    ... 共 157 个函数，仅显示 top 20

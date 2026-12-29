@@ -878,3 +878,27 @@ console_event:
     duration_seconds = 56.656000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T10:44:39+08:00"
+    command = "ir build-mspy vendor/NVsource build/y2 --force"
+    arguments_json = "[\"ir\", \"build-mspy\", \"vendor/NVsource\", \"build/y2\", \"--force\"]"
+    exit_code = 0
+    duration_seconds = 22.531000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T10:44:48+08:00"
+    command = "change warband D:/Games/MountBlade Warband"
+    arguments_json = "[\"change\", \"warband\", \"D:/Games/MountBlade\", \"Warband\"]"
+    exit_code = 0
+    duration_seconds = 0.031000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-28T10:45:15+08:00"
+    command = "where warband"
+    arguments_json = "[\"where\", \"warband\"]"
+    exit_code = 0
+    duration_seconds = 0.032000
+    python = "Python 3.11.9"
+    output_mode = "full"
