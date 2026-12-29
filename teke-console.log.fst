@@ -902,3 +902,43 @@ console_event:
     duration_seconds = 0.032000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-29T14:36:34+08:00"
+    command = "help"
+    arguments_json = "[\"help\"]"
+    exit_code = 0
+    duration_seconds = 0.047000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-29T14:36:34+08:00"
+    command = "doctor"
+    arguments_json = "[\"doctor\"]"
+    exit_code = 0
+    duration_seconds = 0.062000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-29T14:36:35+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.047000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-29T14:37:22+08:00"
+    command = "ir build-mspy vendor/NVsource build/y5 --force"
+    arguments_json = "[\"ir\", \"build-mspy\", \"vendor/NVsource\", \"build/y5\", \"--force\"]"
+    exit_code = 0
+    duration_seconds = 28.187000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-29T14:42:38+08:00"
+    command = "config show"
+    arguments_json = "[\"config\", \"show\"]"
+    exit_code = 0
+    duration_seconds = 0.031000
+    python = "Python 3.11.9"
+    output_mode = "full"

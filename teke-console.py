@@ -419,10 +419,10 @@ class Console:
                         rel = Path(filename).resolve().relative_to(self.root).as_posix()
                     except ValueError:
                         rel = Path(filename).name
-                    print(f"    {rel}:{funcname} × {nc} ({ct:.3f}s cum, {tt:.3f}s self)",
+                    print(f"    {rel}:{funcname} x {nc} ({ct:.3f}s cum, {tt:.3f}s self)",
                           file=sys.stderr)
                 if len(rows) > 30:
-                    print(f"    ... 共 {len(rows)} 个函数，仅显示 top 30", file=sys.stderr)
+                    print(f"    ... total {len(rows)} functions, showing top 30", file=sys.stderr)
             except Exception as e:
                 print(f"\n[trace] 输出失败：{e}", file=sys.stderr)
         return rc

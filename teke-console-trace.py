@@ -39,10 +39,10 @@ def main():
                 rel = Path(filename).resolve().relative_to(project_root).as_posix()
             except ValueError:
                 rel = Path(filename).name
-            print(f"    {rel}:{funcname} × {nc} ({ct:.3f}s cum, {tt:.3f}s self)",
+            print(f"    {rel}:{funcname} x {nc} ({ct:.3f}s cum, {tt:.3f}s self)",
                   file=sys.stderr)
         if len(rows) > 20:
-            print(f"    ... 共 {len(rows)} 个函数，仅显示 top 20", file=sys.stderr)
+            print(f"    ... total {len(rows)} functions, showing top 20", file=sys.stderr)
 
     prof = cProfile.Profile()
     exit_code = 0

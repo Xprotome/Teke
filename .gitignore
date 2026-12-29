@@ -79,16 +79,20 @@ mods/**/assets/
 # ==================================================
 # Temporary and OS files
 # ==================================================
+/teke-console.log.fst
+/*.bak.*
+/fix_*.sh
+/trace.err
+/install_*
 
-fix_*.sh
 *.bak.*
 *.orig
 *.rej
 *.tmp
 *.bak
 .DS_Store
-Thumbs.db
-desktop.ini
+/Thumbs.db
+/desktop.ini
 *.lnk
 *.patch
 /lib/fst/fstc.exe
