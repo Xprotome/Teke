@@ -901,6 +901,21 @@ class Console:
             sys.stdout.write(buf.getvalue())
         return rc
 
+    def _build_abc(self, ir_dir):
+        """在 IR 目录生成 abc.tirb（如果 build_abc.py 存在）。失败不阻断主流程。"""
+        tool = self.root / "teke/tools/build_abc.py"
+        if not tool.is_file():
+            return
+        try:
+            rc = self.py_run(
+                [str(tool), "--ir-dir", str(ir_dir), "--out-dir", str(ir_dir)],
+                check=False,
+            )
+            if rc != 0:
+                print(f"[警告] ABC 生成失败（rc={rc}），但主流程已成功", file=sys.stderr)
+        except Exception as e:
+            print(f"[警告] ABC 生成异常：{e}", file=sys.stderr)
+
     def _ir_build_impl_inner(self, src, out, force):
         import json as _json
         import tempfile as _tempfile
@@ -996,6 +1011,12 @@ class Console:
                 out_p.rename(backup)
                 print("旧输出已备份至：", backup)
             tmp.rename(out_p)
+            # 27 模块 tirb 已就位 → 生成 abc.tirb
+            try:
+                from teke.tools.build_abc import build_abc as _build_abc_fn
+                _build_abc_fn(root, out_p, out_p)
+            except Exception as e:
+                print(f"[警告] ABC 生成失败：{e}", flush=True)
             print(_json.dumps(summary, ensure_ascii=False, indent=2))
         except BaseException:
             if tmp.exists():
@@ -1025,6 +1046,7 @@ class Console:
         rc = self.py_run(py_argv)
         if rc != 0:
             sys.exit(rc)
+        self._build_abc(out)
         self.display_report(out / "mspy_build_report.fst")
         return 0
 
@@ -1284,7 +1306,7 @@ class Console:
         started = _time.time()
         report = compile_directory(ir_p, out_p)
         sidecars = ("dialog_states.txt", "variables.txt", "quick_strings.txt",
-                    "variable_uses.txt", "tag_uses.txt", "game_variables.txt",
+                    "variable_uses.txt", "tag_uses.txt",
                     "main.bmp", "map.txt")
         sidecar_rows = []
         if sidecar_p.is_dir():
@@ -1293,6 +1315,27 @@ class Console:
                 if source.is_file():
                     _shutil.copy2(source, out_p / name)
                     sidecar_rows.append({"file": name, "bytes": source.stat().st_size, "source": str(source)})
+        # game_variables.txt：teke 拥有权威副本（外部手改输入）
+        gv_teke = root / "teke/catalogue/game_variables.txt"
+        if gv_teke.is_file():
+            _shutil.copy2(gv_teke, out_p / "game_variables.txt")
+            sidecar_rows.append({
+                "file": "game_variables.txt",
+                "bytes": gv_teke.stat().st_size,
+                "source": str(gv_teke),
+                "note": "teke-owned (external input, not compiler-generated)",
+            })
+        else:
+            # 回退：从 sidecar_dir 复制
+            gv_fallback = sidecar_p / "game_variables.txt"
+            if gv_fallback.is_file():
+                _shutil.copy2(gv_fallback, out_p / "game_variables.txt")
+                sidecar_rows.append({
+                    "file": "game_variables.txt",
+                    "bytes": gv_fallback.stat().st_size,
+                    "source": str(gv_fallback),
+                    "note": "fallback from sidecar_dir",
+                })
         report["sidecars"] = sidecar_rows
         summary = {k: report.get(k) for k in ("total_modules", "compiled", "failed", "backend_counts")}
         summary["sidecars_copied"] = len(sidecar_rows)

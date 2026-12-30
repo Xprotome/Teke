@@ -998,3 +998,27 @@ console_event:
     duration_seconds = 21.391000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-30T11:23:27+08:00"
+    command = "ir build-mspy vendor/NVsource build/y6 --force"
+    arguments_json = "[\"ir\", \"build-mspy\", \"vendor/NVsource\", \"build/y6\", \"--force\"]"
+    exit_code = 0
+    duration_seconds = 13.781000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-30T11:23:40+08:00"
+    command = "ir build-txt vendor/Native build/y7 --force"
+    arguments_json = "[\"ir\", \"build-txt\", \"vendor/Native\", \"build/y7\", \"--force\"]"
+    exit_code = 0
+    duration_seconds = 11.891000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-30T11:23:49+08:00"
+    command = "ir compile build/y6 build/y6_txt --force"
+    arguments_json = "[\"ir\", \"compile\", \"build/y6\", \"build/y6_txt\", \"--force\"]"
+    exit_code = 1
+    duration_seconds = 7.297000
+    python = "Python 3.11.9"
+    output_mode = "full"
