@@ -974,3 +974,27 @@ console_event:
     duration_seconds = 0.046000
     python = "Python 3.11.9"
     output_mode = "full"
+console_event:
+    timestamp = "2026-12-29T17:10:04+08:00"
+    command = "doctor"
+    arguments_json = "[\"doctor\"]"
+    exit_code = 0
+    duration_seconds = 0.063000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-29T17:10:05+08:00"
+    command = "status"
+    arguments_json = "[\"status\"]"
+    exit_code = 0
+    duration_seconds = 0.063000
+    python = "Python 3.11.9"
+    output_mode = "full"
+console_event:
+    timestamp = "2026-12-29T17:10:27+08:00"
+    command = "test"
+    arguments_json = "[\"test\"]"
+    exit_code = 0
+    duration_seconds = 21.391000
+    python = "Python 3.11.9"
+    output_mode = "full"
